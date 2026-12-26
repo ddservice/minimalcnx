@@ -1,5 +1,9 @@
 # Project, working copy, deploy, repo layout (moved verbatim from CLAUDE.md 2026-10-12)
 
+## Flat UI deployed (2026-12-26)
+
+`1f03cd8` is live, no SQL. All 18 checked URLs returned 200; October and November totals, the analytics average and the 2026-12-23 sales row matched the figures before the deploy. The monthly report print view was rendered from live data; the payslip and 50 bis forms were not printed. Rollback image: `minimalcnx:rollback-before-ui-20261226` (`1c48bbc752cd`).
+
 ## Data-quality alerts deployed (2026-12-26)
 
 `46e7e24` is live. The owner ran `sql/add_missing_sales_days.sql`; the function was confirmed present and denied to anon before deploying. Local, `minimalcnx` and `minimal` login pages returned HTTP 200, and `/dashboard`, `/reports`, `/analytics` showed the expected incomplete-month notes. Rollback image: `minimalcnx:rollback-before-alerts-20261226` (`sha256:4feabf42409c`); the SQL can stay on rollback. The second shop still needs this SQL before its next update.
