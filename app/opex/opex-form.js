@@ -6,9 +6,10 @@ import { useRouter } from 'next/navigation';
 import { OPEX_OPERATING, OPEX_STAFF, OPEX_TAX, DEFAULT_EMPLOYEES, currentMonthInput } from '../../lib/opex';
 import { computePayslip } from '../../lib/payslip';
 import { APP_NAME } from '../../lib/brand';
-import { summarizeEmployeeYear } from '../../lib/wht';
+import { summarizeEmployeeYear, whtForMonth } from '../../lib/wht';
+import { EMP_DETAIL_FIELDS, aliasResolver, employeeNo, entryKey, findPerson, fullNameOf, groupHistory, personKey, splitName } from '../../lib/employee-history';
 import { form50Html } from '../../lib/form50-template';
-import { stripDigits, digitsOnly } from '../../lib/format';
+import { stripDigits, digitsOnly, thaiMonth } from '../../lib/format';
 import NumberInput from '../../components/number-input';
 import { PRINT_THEME } from '../../lib/print-theme';
 import DateField from '../../components/date-field';
@@ -16,13 +17,14 @@ import AccessBanner from '../../components/access-banner';
 import { ACCESS_HINT } from '../../lib/perms';
 import { saveOpexAction, saveEmpDetails } from './actions';
 
-const EMP_DETAIL_FIELDS = ['fullname', 'lastname', 'title', 'id_card', 'address', 'bank_name', 'account_no', 'account_holder'];
 
 const fmt = (n) => Number(n || 0).toLocaleString('th-TH', { maximumFractionDigits: 2 });
 const sumObj = (o) => Object.values(o).reduce((a, v) => a + (Number(v) || 0), 0);
 
 const COMM_RATES = [['0', 'ไม่มี'], ['0.01', '1%'], ['0.015', '1.5%'], ['0.02', '2%'], ['0.025', '2.5%'], ['0.03', '3%']];
 const payslip = computePayslip;
+// ชื่อที่ใช้จริงของแถวพนักงาน — ชื่อ-นามสกุลที่กรอกมาก่อนป้ายชื่อเสมอ (รวมตอนเพิ่งพิมพ์แก้)
+const nameOf = (e) => fullNameOf(e) || e.label || '';
 
 // พิมพ์หนังสือรับรองเงินเดือน (เปิดหน้าต่างพิมพ์)
 function printSlip(e, ps, monthLabel, bizInfo) {
@@ -40,29 +42,30 @@ function printSlip(e, ps, monthLabel, bizInfo) {
 <style>
   ${PRINT_THEME}
   *{margin:0;padding:0;box-sizing:border-box}
-  body{font-family:'Sarabun','Segoe UI',sans-serif;font-size:13.5px;color:var(--p-ink);padding:32px 40px;max-width:680px;margin:0 auto;line-height:1.5}
+  @page{size:A4;margin:10mm}
+  *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  body{font-family:'Sarabun','Segoe UI',sans-serif;font-size:13px;color:var(--p-ink);padding:24px 32px;max-width:680px;margin:0 auto;line-height:1.45}
   .head{display:flex;justify-content:space-between;align-items:flex-start;padding-bottom:12px;border-bottom:3px solid var(--p-ink);margin-bottom:16px}
   .bname{font-size:17px;font-weight:700}
   .bsub{font-size:11px;color:var(--p-muted);margin-top:2px}
   .meta{text-align:right;font-size:11px;color:var(--p-ink-2)}
   .meta b{display:block;font-size:12px;color:var(--p-ink)}
-  .title{background:var(--p-ink);color:var(--p-paper);text-align:center;padding:8px;font-size:15px;font-weight:700;letter-spacing:1px;margin-bottom:16px}
+  .title{background:var(--p-ink);color:var(--p-paper);text-align:center;padding:6px;font-size:15px;font-weight:700;margin-bottom:12px}
   .emp{display:flex;justify-content:space-between;font-size:13px;margin-bottom:14px}
-  table{width:100%;border-collapse:collapse;margin-bottom:14px}
-  td{padding:7px 12px;border:1px solid var(--p-line-strong)}
-  th{background:var(--p-fill-2);padding:8px 12px;border:1px solid var(--p-line-strong);text-align:left;font-size:12px;font-weight:700}
+  table{width:100%;border-collapse:collapse;table-layout:fixed;margin-bottom:10px;break-inside:avoid}
+  td{padding:5px 12px;border:1px solid var(--p-line-strong)}
+  th{background:var(--p-fill-2);padding:5px 12px;border:1px solid var(--p-line-strong);text-align:left;font-size:12px;font-weight:700}
   .num{text-align:right;font-variant-numeric:tabular-nums}
   .sub td{background:var(--p-fill);font-weight:700;border-top:2px solid var(--p-line-strong)}
   .ded td{color:var(--p-bad)}
   .net td{background:var(--p-ink);color:var(--p-paper);font-weight:700;font-size:14px}
-  .sign{display:flex;justify-content:space-between;margin-top:44px;font-size:12px;color:var(--p-ink-2)}
-  .sign div{text-align:center;width:45%}
-  .sign .line{border-top:1px solid var(--p-line-strong);margin-bottom:5px;padding-top:34px}
+  .sign{display:flex;justify-content:space-between;margin-top:52px;font-size:12px;color:var(--p-ink-2);break-inside:avoid}
+  .sign > div{text-align:center;width:42%;border-top:1px solid var(--p-ink-2);padding-top:6px}
   @media print{body{padding:0}}
 </style></head><body>
   <div class="head">
     <div><div class="bname">${esc(biz.name || APP_NAME)}</div><div class="bsub">${esc(biz.tax_id ? 'เลขผู้เสียภาษี ' + biz.tax_id : '')}${biz.address ? '<br>' + esc(biz.address) : ''}</div></div>
-    <div class="meta"><b>หนังสือรับรองเงินเดือน</b>งวด ${esc(mm || '--')}/${esc(yy || '----')}<br>วันที่ ${esc(today)}</div>
+    <div class="meta"><b>หนังสือรับรองเงินเดือน</b>งวด ${esc(thaiMonth(monthLabel))}<br>วันที่ ${esc(today)}</div>
   </div>
   <div class="title">หนังสือรับรองเงินเดือน</div>
   <table>
@@ -70,7 +73,7 @@ function printSlip(e, ps, monthLabel, bizInfo) {
     <tr><td>ชื่อ-นามสกุล</td><td>${esc(fullName)}</td></tr>
     ${e.title ? `<tr><td>ตำแหน่ง</td><td>${esc(e.title)}</td></tr>` : ''}
     ${e.id_card ? `<tr><td>เลขบัตรประชาชน</td><td>${esc(e.id_card)}</td></tr>` : ''}
-    <tr><td>งวดเดือน</td><td>${esc(mm || '--')}/${esc(yy || '----')}</td></tr>
+    <tr><td>งวดเดือน</td><td>${esc(thaiMonth(monthLabel))}</td></tr>
   </table>
   <table>
     <tr><th>รายรับ</th><th class="num">บาท</th></tr>
@@ -98,7 +101,7 @@ function printSlip(e, ps, monthLabel, bizInfo) {
     <tr><td>เลขที่บัญชี</td><td>${esc(e.account_no || '—')}</td></tr>
     <tr><td>ชื่อบัญชี</td><td>${esc(e.account_holder || fullName)}</td></tr>
   </table>` : ''}
-  <div class="sign"><div><div class="line"></div>ผู้จ่ายเงิน</div><div><div class="line"></div>ผู้รับเงิน</div></div>
+  <div class="sign"><div>ผู้จ่ายเงิน</div><div>ผู้รับเงิน</div></div>
 </body></html>`;
   const w = window.open('', '_blank', 'width=760,height=920');
   if (!w) { alert('เบราว์เซอร์บล็อกป๊อปอัป — โปรดอนุญาตป๊อปอัปเพื่อพิมพ์หนังสือรับรองเงินเดือน'); return; }
@@ -116,7 +119,7 @@ function monthsAgo(monthLabel) {
   return (curY - yy) * 12 + (curM - mm);
 }
 
-export default function OpexForm({ monthInput, monthLabel, existing, income = 0, bizInfo = {}, isAdmin = false, opexDefaults = {}, empPayHistory = {}, empDetails = {}, canEditEmpDetails = false, access = {}, hasSaved = false }) {
+export default function OpexForm({ monthInput, monthLabel, existing, income = 0, bizInfo = {}, isAdmin = false, opexDefaults = {}, empPayHistory = {}, empDetails = {}, taxTerms, canEditEmpDetails = false, access = {}, hasSaved = false }) {
   const canCreate = !!access.create;
   const canEdit = !!access.edit;
   const readOnly = !canCreate || (hasSaved && !canEdit);
@@ -145,6 +148,9 @@ export default function OpexForm({ monthInput, monthLabel, existing, income = 0,
     if ((t.vat === '' || t.vat == null) && income > 0) t.vat = String(Math.round(income * 0.07 * 100) / 100);
     return t;
   });
+  // ประวัติรวมเป็นรายคน (ช่อง emp1/emp2 เปลี่ยนคนได้ จึงห้ามอ่านประวัติตามช่องตรงๆ)
+  const canon = aliasResolver(empDetails);
+  const groups = groupHistory(empPayHistory, empDetails);
   const [employees, setEmployees] = useState(() => {
     let slips = [];
     if (typeof window !== 'undefined') {
@@ -165,13 +171,23 @@ export default function OpexForm({ monthInput, monthLabel, existing, income = 0,
     const base = Array.from({ length: knownCount }, (_, i) => ({ label: existing.employees?.[i]?.label || '' }));
     return base.map((e, i) => {
       const def = DEFAULT_EMPLOYEES[i] || {};
-      const slip = slips[i] || {};
       const key = `${OPEX_STAFF.empPrefix}${i + 1}`;
-      const dbDetail = empDetails[key] || {}; // จาก database — ค่าหลัก ใช้ร่วมทุกเครื่อง
+      const slotDetail = empDetails[key] || {}; // จาก database — ค่าหลัก ใช้ร่วมทุกเครื่อง
       // ถ้าเดือนนี้เคยบันทึกแล้ว ใช้ตัวเลขที่บันทึกไว้ของเดือนนั้น (emp_pay_history) ก่อน localStorage —
       // ไม่งั้นเปิดเดือนเก่าบนเครื่องอื่นจะเห็นค่าของเดือนล่าสุด แล้วกดบันทึกทับเดือนเก่าโดยไม่รู้ตัว
       const empHist = empPayHistory[key] || [];
       const monthHist = empHist.find((r) => r.month === monthLabel);
+      // เดือนเก่าที่ช่องนี้ยังเป็นอีกคน → แสดง/บันทึกเป็นคนของเดือนนั้น ไม่ใช่คนปัจจุบันของช่อง
+      const slotKey = canon(personKey(fullNameOf(slotDetail)));
+      const paidKey = monthHist ? canon(entryKey(monthHist, key)) : '';
+      const pastKey = paidKey && !paidKey.startsWith('slot:') && slotKey && paidKey !== slotKey ? paidKey : '';
+      const dbDetail = pastKey ? (findPerson(empDetails, pastKey) || splitName(monthHist.label)) : slotDetail;
+      const who = pastKey || slotKey;
+      // ค่าที่จำไว้ในเครื่องใช้ได้เฉพาะเมื่อเป็นคนเดียวกัน ไม่งั้นใช้เดือนล่าสุดของคนนั้น
+      const local = slips[i] || {};
+      const last = groups.find((g) => g.key === who)?.rows[0];
+      const slip = !who || canon(personKey(local.label)) === who ? local
+        : last ? { salary: String(last.salary ?? ''), position: String(last.position ?? ''), commRate: String(last.commRate ?? 0) } : {};
       const detail = {};
       EMP_DETAIL_FIELDS.forEach((f) => {
         // DB มาก่อนเสมอ; localStorage เป็นแค่ fallback ช่วงเปลี่ยนผ่าน (เผื่อมีของเก่าค้างอยู่ในเครื่องนี้)
@@ -184,11 +200,12 @@ export default function OpexForm({ monthInput, monthLabel, existing, income = 0,
         commRate: monthHist ? String(monthHist.commRate ?? 0) : slip.commRate ?? '0',
         diligence: monthHist ? String(monthHist.diligence ?? '') : slip.diligence ?? '',
         // สถานะประกันสังคมเป็นของตัวพนักงาน → เดือนใหม่ยกมาจากเดือนล่าสุดที่บันทึกไว้
-        noSso: monthHist ? !!monthHist.noSso : !!(empHist[0]?.noSso ?? slip.noSso),
+        noSso: monthHist ? !!monthHist.noSso : !!((who ? last : empHist[0])?.noSso ?? slip.noSso),
         // คืนเงินประกันเป็นรายการครั้งเดียวของเดือนนั้น — ห้ามยกไปเดือนอื่น และไม่เก็บใน localStorage
         refund: monthHist?.refund ? String(monthHist.refund) : '',
         // รายละเอียดสำหรับหนังสือรับรองเงินเดือน — เก็บที่ฐานข้อมูลเป็นหลัก (business_config.emp_details)
         ...detail,
+        pastKey,
         showSlip: false,
         showHistory: false,
         detailSaved: false,
@@ -196,7 +213,6 @@ export default function OpexForm({ monthInput, monthLabel, existing, income = 0,
         // ป้ายกำกับทั่วไปเสมอ — ตัดปัญหาต้องพิมพ์ชื่อซ้ำ 2 ที่ (แหล่งข้อมูลจริงคือฟิลด์ fullname/lastname)
         label: [detail.fullname, detail.lastname].filter(Boolean).join(' ')
           || e.label || dbDetail.label || slip.label || def.label || `พนักงานคนที่ ${i + 1}`,
-        hasRealName: !!(detail.fullname || detail.lastname),
       };
     });
   });
@@ -205,19 +221,20 @@ export default function OpexForm({ monthInput, monthLabel, existing, income = 0,
   // จำค่าเงินเดือน/ตำแหน่ง/คอมฯ ไว้ในเครื่อง (ไม่ใช่ข้อมูลอ่อนไหว, ไม่ต้องรอกดบันทึก)
   // ข้อมูลส่วนตัว/ธนาคาร ไม่เก็บที่นี่แล้ว — ต้องกด "บันทึกข้อมูลพนักงาน" เพื่อเก็บลง DB โดยเฉพาะ
   useEffect(() => {
-    const slim = employees.map((e) => ({ label: e.label, salary: e.salary, position: e.position, commRate: e.commRate, diligence: e.diligence, noSso: !!e.noSso }));
+    const slim = employees.map((e) => ({ label: nameOf(e), salary: e.salary, position: e.position, commRate: e.commRate, diligence: e.diligence, noSso: !!e.noSso }));
     try { localStorage.setItem('mm69_emp_slip', JSON.stringify(slim)); } catch {}
   }, [employees]);
 
   // บันทึกข้อมูลส่วนตัว/ธนาคารของพนักงานทุกคนลง DB (ส่งทั้งชุดเพื่อไม่ทับข้อมูลคนอื่น)
   async function onSaveEmpDetails() {
     setDetailMsg(null);
-    const payload = {};
+    const payload = { slots: {}, keep: [], former: {} };
     employees.forEach((e, i) => {
       const key = `${OPEX_STAFF.empPrefix}${i + 1}`;
-      const d = { label: e.label };
+      const d = { label: nameOf(e) };
       EMP_DETAIL_FIELDS.forEach((f) => { d[f] = e[f] || ''; });
-      payload[key] = d;
+      if (e.pastKey) { payload.keep.push(key); payload.former[e.pastKey] = d; }
+      else payload.slots[key] = d;
     });
     const res = await saveEmpDetails(payload);
     setDetailMsg({ text: res.message, type: res.status === 'ok' ? 'ok' : 'err' });
@@ -227,13 +244,18 @@ export default function OpexForm({ monthInput, monthLabel, existing, income = 0,
   // ต้นทุนบริษัทต่อคน (เงินเดือน+ค่าตำแหน่ง+คอมฯ+เบี้ยขยัน+สปส.บริษัท) — ยอด OPEX ของพนักงานคำนวณสด
   // จากตรงนี้เสมอ ไม่ใช้ e.amount ที่เคยให้กรอกเองแล้ว (เสี่ยงลืมกด/ไม่ตรงกับที่คำนวณจริง)
   const empPs = employees.map((e) => payslip(e, income));
+  const rowKeys = employees.map((e, i) => canon(personKey(nameOf(e))) || `slot:${OPEX_STAFF.empPrefix}${i + 1}`);
+  const others = groups.filter((g) => !rowKeys.includes(g.key));
   const empTotal = empPs.reduce((a, p) => a + p.companyCost, 0);
   const grand = sumObj(operating) + sumObj(staff) + sumObj(tax) + empTotal;
 
   // ── ยอดนำส่งหน่วยงาน (สำหรับสำนักงานบัญชี) ──
   const remitSSO = empPs.reduce((a, p) => a + p.ssoEmp + p.ssoCo, 0);      // สปส. (พนักงาน+บริษัท)
-  const rentWht = Math.round((Number(operating.rent) || 0) * 0.05);         // ค่าเช่า 5%
-  const staffSubWht = Math.round((Number(staff.staff_sub) || 0) * 0.03);    // พนักงานแทน 3%
+  // เงื่อนไขเดียวกับใบ 50 ทวิ ของเดือนนั้น (หัก ณ ที่จ่าย / ร้านออกให้) — คิดถึงสตางค์
+  const rentTax = whtForMonth('rent', operating.rent, taxTerms, monthLabel);
+  const subTax = whtForMonth('staff_sub', staff.staff_sub, taxTerms, monthLabel);
+  const rentWht = rentTax.tax;
+  const staffSubWht = subTax.tax;
   const commWht = empPs.reduce((a, p) => a + p.commTax, 0);                 // คอมมิชชั่น 3%
   const remitWHT = rentWht + staffSubWht + commWht;                        // ภ.ง.ด. รวม
   const vatAmt = Number(tax.vat) || 0;                                     // ภ.พ.30
@@ -254,7 +276,7 @@ export default function OpexForm({ monthInput, monthLabel, existing, income = 0,
     e.preventDefault();
     setMsg(null);
     // amount ส่งเป็นต้นทุนบริษัทที่คำนวณสดเสมอ (ไม่ใช่ค่าที่เคยให้กรอกเองแยกต่างหาก)
-    const employeesPayload = employees.map((emp, i) => ({ ...emp, amount: empPs[i].companyCost }));
+    const employeesPayload = employees.map((emp, i) => ({ ...emp, label: nameOf(emp), amount: empPs[i].companyCost }));
     const res = await saveOpexAction({ month_label: monthLabel, operating, staff, tax, employees: employeesPayload });
     setMsg({ text: res.message, type: res.status === 'ok' ? 'ok' : 'err' });
     if (res.status === 'ok') startTransition(() => router.refresh());
@@ -287,12 +309,12 @@ export default function OpexForm({ monthInput, monthLabel, existing, income = 0,
                 {rv > 0 && (
                   <div style={whtBox}>
                     <div style={{ ...whtRow, background: 'var(--color-surface-2)' }}>
-                      <span><Icon name="ti-wallet" /> จ่ายเจ้าของ (95%)</span>
-                      <strong>{fmt(Math.round(rv * 0.95))} ฿</strong>
+                      <span><Icon name="ti-wallet" /> {rentTax.cond === '1' ? 'จ่ายเจ้าของ (95%)' : 'จ่ายเจ้าของ (ร้านออกภาษีให้)'}</span>
+                      <strong>{fmt(rentTax.paid - rentTax.tax)} ฿</strong>
                     </div>
                     <div style={{ ...whtRow, background: 'var(--color-surface-2)' }}>
                       <span><Icon name="ti-receipt-tax" /> หัก ณ ที่จ่าย 5% (นำส่งสรรพากร)</span>
-                      <strong>{fmt(Math.round(rv * 0.05))} ฿</strong>
+                      <strong>{fmt(rentTax.tax)} ฿</strong>
                     </div>
                   </div>
                 )}
@@ -309,16 +331,14 @@ export default function OpexForm({ monthInput, monthLabel, existing, income = 0,
           const onCh = (v) => setStaff({ ...staff, [it.key]: v });
           if (it.key === 'staff_sub') {
             const sv = Number(staff.staff_sub) || 0;
-            const w = Math.round(sv * 0.03);
             return (
               <div key={it.key}>
                 <Row label={it.label} value={staff[it.key]} onChange={onCh} />
-                {/* WHT 3% แบบ "ออกให้" — บริษัทรับภาระภาษีเอง ไม่ได้หักจากยอดที่จ่ายพนักงานแทน
-                    ยอดโอนจริงจึงเท่ากับยอดเต็ม (100%) ไม่ใช่ 97% เหมือน WHT แบบหักจากผู้รับทั่วไป */}
+                {/* หักจากผู้รับ หรือร้านออกภาษีให้ — ตามเงื่อนไขที่ตั้งไว้ในส่วน 50 ทวิ ด้านล่าง */}
                 {sv > 0 && (
                   <div style={whtBox}>
-                    <div style={{ ...whtRow, background: 'var(--color-surface-2)' }}><span><Icon name="ti-wallet" /> ยอดโอนจริง (ออกภาษีให้ ไม่หักจากยอดนี้)</span><strong>{fmt(sv)} ฿</strong></div>
-                    <div style={{ ...whtRow, background: 'var(--color-surface-2)' }}><span><Icon name="ti-receipt-tax" /> หัก ณ ที่จ่าย 3% (บริษัทออกให้ นำส่งสรรพากรเพิ่ม)</span><strong>{fmt(w)} ฿</strong></div>
+                    <div style={{ ...whtRow, background: 'var(--color-surface-2)' }}><span><Icon name="ti-wallet" /> ยอดโอนจริง{subTax.cond === '1' ? '' : ' (ออกภาษีให้ ไม่หักจากยอดนี้)'}</span><strong>{fmt(subTax.paid - subTax.tax)} ฿</strong></div>
+                    <div style={{ ...whtRow, background: 'var(--color-surface-2)' }}><span><Icon name="ti-receipt-tax" /> หัก ณ ที่จ่าย 3% ({subTax.cond === '1' ? 'นำส่งสรรพากร' : 'บริษัทออกให้ นำส่งสรรพากรเพิ่ม'})</span><strong>{fmt(subTax.tax)} ฿</strong></div>
                   </div>
                 )}
               </div>
@@ -330,16 +350,18 @@ export default function OpexForm({ monthInput, monthLabel, existing, income = 0,
           <div style={{ fontSize: 'var(--fs-sm)', color: 'var(--muted)', marginBottom: 6 }}>พนักงาน</div>
           {employees.map((e, i) => {
             const ps = payslip(e, income);
+            const realName = !!fullNameOf(e);
+            const hist = groups.find((g) => g.key === rowKeys[i])?.rows || [];
             return (
               <div key={i} style={{ marginBottom: 10 }}>
                 <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
                   <input
-                    value={e.label}
+                    value={nameOf(e)}
                     onChange={(ev) => setEmp(i, 'label', ev.target.value)}
                     placeholder="ชื่อ/ตำแหน่ง"
-                    disabled={e.hasRealName}
-                    title={e.hasRealName ? 'ดึงมาจากชื่อ-นามสกุลใน "ข้อมูลส่วนตัว" ด้านล่าง — แก้ไขที่นั่น' : undefined}
-                    style={e.hasRealName ? { ...inp, flex: '1 1 140px', background: 'var(--beige)', color: 'var(--muted)', cursor: 'not-allowed' } : { ...inp, flex: '1 1 140px' }}
+                    disabled={realName}
+                    title={realName ? 'ดึงมาจากชื่อ-นามสกุลใน "ข้อมูลส่วนตัว" ด้านล่าง — แก้ไขที่นั่น' : undefined}
+                    style={realName ? { ...inp, flex: '1 1 140px', background: 'var(--beige)', color: 'var(--muted)', cursor: 'not-allowed' } : { ...inp, flex: '1 1 140px' }}
                   />
                   {/* ต้นทุนบริษัท (เงินเดือน+ค่าตำแหน่ง+คอมฯ+เบี้ยขยัน+สปส.บริษัท) คำนวณสดจากค่าใน
                       "คำนวณเงินเดือน" ด้านล่างเสมอ ไม่ต้องกดปุ่มแยกอีกต่อไป — แก้เงินเดือน/เบี้ยขยัน
@@ -355,7 +377,7 @@ export default function OpexForm({ monthInput, monthLabel, existing, income = 0,
                     <Icon name="ti-calculator" /> คำนวณเงินเดือน
                   </button>
                   <button type="button" onClick={() => setEmp(i, 'showHistory', !e.showHistory)} style={btnSlip}>
-                    <Icon name="ti-history" /> ประวัติ{empPayHistory[`emp${i + 1}`]?.length ? ` (${empPayHistory[`emp${i + 1}`].length})` : ''}
+                    <Icon name="ti-history" /> ประวัติ{hist.length ? ` (${hist.length})` : ''}
                   </button>
                   {employees.length > 1 && (
                     <button type="button" onClick={() => removeEmp(i)} style={btnRemove}>ลบ</button>
@@ -446,7 +468,7 @@ export default function OpexForm({ monthInput, monthLabel, existing, income = 0,
                           setMsg({ text: 'พิมพ์หนังสือรับรองย้อนหลังเกิน 6 เดือน ต้องเป็น admin เท่านั้น', type: 'err' });
                           return;
                         }
-                        printSlip(e, ps, monthLabel, bizInfo);
+                        printSlip({ ...e, label: nameOf(e) }, ps, monthLabel, bizInfo);
                       }} style={btnSlip}>
                         <Icon name="ti-printer" /> พิมพ์หนังสือรับรองเงินเดือน
                       </button>
@@ -457,9 +479,9 @@ export default function OpexForm({ monthInput, monthLabel, existing, income = 0,
 
                 {e.showHistory && (
                   <PayHistory
-                    hist={empPayHistory[`emp${i + 1}`] || []}
-                    empNo={i + 1}
-                    employee={e}
+                    hist={hist}
+                    empNoOf={(year) => employeeNo(groups, rowKeys[i], year)}
+                    employee={{ ...e, label: nameOf(e) }}
                     bizInfo={bizInfo}
                     isAdmin={isAdmin}
                     onMsg={setMsg}
@@ -469,6 +491,23 @@ export default function OpexForm({ monthInput, monthLabel, existing, income = 0,
             );
           })}
           <button type="button" onClick={addEmp} style={btnAdd}>+ เพิ่มพนักงาน</button>
+          {others.length > 0 && (
+            <div style={{ borderTop: '1px solid var(--border)', marginTop: 12, paddingTop: 10 }}>
+              <div style={{ fontSize: 'var(--fs-sm)', color: 'var(--muted)', marginBottom: 6 }}>พนักงานคนอื่นที่เคยได้รับเงิน (ไม่อยู่ในรายชื่อเดือนนี้)</div>
+              {others.map((g) => (
+                <OtherEmployee
+                  key={g.key}
+                  group={g}
+                  detail={findPerson(empDetails, g.key)}
+                  empNoOf={(year) => employeeNo(groups, g.key, year)}
+                  bizInfo={bizInfo}
+                  isAdmin={isAdmin}
+                  canEdit={canEditEmpDetails}
+                  onMsg={setMsg}
+                />
+              ))}
+            </div>
+          )}
         </div>
       </Section>
 
@@ -597,8 +636,52 @@ function SlipRow({ label, value, color, strong }) {
   );
 }
 
+// คนที่มีประวัติจ่ายเงินแต่ไม่อยู่ในแถวของเดือนนี้ (ลาออก/ย้าย) — ยังต้องพิมพ์สลิปย้อนหลังและ 50 ทวิ ได้
+function OtherEmployee({ group, detail, empNoOf, bizInfo, isAdmin, canEdit, onMsg }) {
+  const router = useRouter();
+  const [open, setOpen] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const named = !group.key.startsWith('slot:');
+  const [d, setD] = useState(() => {
+    const base = detail || (named ? splitName(group.label) : {});
+    return Object.fromEntries(EMP_DETAIL_FIELDS.map((f) => [f, base[f] || '']));
+  });
+  const set = (k, v) => setD((s) => ({ ...s, [k]: v }));
+  async function onSave() {
+    setBusy(true);
+    try {
+      const res = await saveEmpDetails({ former: { [group.key]: { ...d, label: fullNameOf(d) || group.label } } });
+      onMsg({ text: res.message, type: res.status === 'ok' ? 'ok' : 'err' });
+      if (res.status === 'ok') router.refresh();
+    } finally { setBusy(false); }
+  }
+  return (
+    <div style={{ marginBottom: 8 }}>
+      <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
+        <span style={{ flex: '1 1 140px' }}>{group.label}</span>
+        <button type="button" onClick={() => setOpen(!open)} style={btnSlip}><Icon name="ti-history" /> ประวัติ ({group.rows.length})</button>
+      </div>
+      {open && named && (
+        <div style={{ ...detailWrap, marginTop: 8 }}>
+          <div style={detailGrid}>
+            <SlipField text disabled={!canEdit} label="ตำแหน่ง" value={d.title} onChange={(v) => set('title', v)} />
+            <SlipField text onlyDigits disabled={!canEdit} label="เลขบัตรประชาชน" value={d.id_card} onChange={(v) => set('id_card', v)} />
+            <SlipField text disabled={!canEdit} label="ธนาคาร" value={d.bank_name} onChange={(v) => set('bank_name', v)} />
+            <SlipField text onlyDigits disabled={!canEdit} label="เลขที่บัญชี" value={d.account_no} onChange={(v) => set('account_no', v)} />
+          </div>
+          <div style={{ marginTop: 10 }}>
+            <SlipField text disabled={!canEdit} label="ที่อยู่ (ใช้บนหนังสือรับรอง 50 ทวิ)" value={d.address} onChange={(v) => set('address', v)} />
+          </div>
+          {canEdit && <button type="button" onClick={onSave} disabled={busy} style={{ ...btnSaveDetail, marginTop: 12 }}><Icon name="ti-device-floppy" /> บันทึกข้อมูลพนักงาน</button>}
+        </div>
+      )}
+      {open && <PayHistory hist={group.rows} empNoOf={empNoOf} employee={{ ...d, label: group.label }} bizInfo={bizInfo} isAdmin={isAdmin} onMsg={onMsg} />}
+    </div>
+  );
+}
+
 // ประวัติการจ่ายเงินพนักงาน — บันทึกอัตโนมัติทุกครั้งที่กดบันทึกค่าดำเนินการ (upsert ตามเดือน)
-function PayHistory({ hist, employee, bizInfo, isAdmin, onMsg, empNo = 1 }) {
+function PayHistory({ hist, employee, bizInfo, isAdmin, onMsg, empNoOf }) {
   if (!hist.length) {
     return (
       <div style={{ ...slipBox, textAlign: 'center', color: 'var(--muted)', fontSize: 'var(--fs-sm)' }}>
@@ -636,8 +719,9 @@ function PayHistory({ hist, employee, bizInfo, isAdmin, onMsg, empNo = 1 }) {
     if (!name) missing.push('ชื่อ-นามสกุลพนักงาน');
     if (String(employee.id_card || '').length !== 13) missing.push('เลขบัตรประชาชน 13 หลักของพนักงาน');
     if (!String(employee.address || '').trim()) missing.push('ที่อยู่พนักงาน');
-    if (missing.length) { onMsg({ text: `ยังพิมพ์ 50 ทวิ ของ ${employee.label} ไม่ได้ — ขาด: ${missing.join(' · ')} (กรอกใน "คำนวณเงินเดือน" แล้วกดบันทึกข้อมูลพนักงาน)`, type: 'err' }); return; }
+    if (missing.length) { onMsg({ text: `ยังพิมพ์ 50 ทวิ ของ ${employee.label} ไม่ได้ — ขาด: ${missing.join(' · ')} (กรอกในข้อมูลส่วนตัว แล้วกดบันทึกข้อมูลพนักงาน)`, type: 'err' }); return; }
     const sum = summarizeEmployeeYear(hist, year);
+    const empNo = empNoOf(year);
     const be = String(Number(year) + 543);
     const today = new Date(Date.now() + 7 * 60 * 60 * 1000).toISOString().slice(0, 10);
     const html = form50Html({
@@ -679,8 +763,8 @@ function PayHistory({ hist, employee, bizInfo, isAdmin, onMsg, empNo = 1 }) {
       </div>
       <div style={{ display: 'grid', gap: 6 }}>
         {hist.map((r) => (
-          <div key={r.month} style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', borderTop: '1px solid var(--border)', paddingTop: 6, fontSize: 'var(--fs-sm)' }}>
-            <strong style={{ minWidth: 60 }}>{r.month}</strong>
+          <div key={`${r.month}-${r.savedAt || ''}`} style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', borderTop: '1px solid var(--border)', paddingTop: 6, fontSize: 'var(--fs-sm)' }}>
+            <strong style={{ minWidth: 60 }}>{thaiMonth(r.month)}</strong>
             <span style={{ color: 'var(--muted)' }}>โอน {fmt(r.netTransfer)} ฿ · ต้นทุน {fmt(r.companyCost)} ฿</span>
             <button type="button" onClick={() => onReprint(r)} style={{ ...btnMini, marginLeft: 'auto' }}>
               <Icon name="ti-printer" /> พิมพ์ซ้ำ

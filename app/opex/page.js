@@ -9,6 +9,7 @@ import {
   monthInputToLabel,
   currentMonthInput,
 } from '../../lib/opex';
+import { whtTerms } from '../../lib/wht';
 import OpexForm from './opex-form';
 import Form50 from './form50';
 
@@ -94,6 +95,7 @@ export default async function OpexPage({ searchParams }) {
         opexDefaults={opexDefaults}
         empPayHistory={empPayHistory}
         empDetails={empDetails}
+        taxTerms={whtTerms(form50Payees)}
         canEditEmpDetails={(role === 'admin' || role === 'co-admin') && caps['/opex']?.edit}
         access={caps['/opex']}
         hasSaved={(rows || []).length > 0}

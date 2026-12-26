@@ -3,6 +3,8 @@ import { computeEffectiveOpex } from '../../lib/opex';
 import { EXPENSE_CATEGORIES } from '../../lib/expense-categories';
 import { APP_NAME } from '../../lib/brand';
 import { PRINT_THEME } from '../../lib/print-theme';
+import { whtForMonth, WHT_CONDITIONS } from '../../lib/wht';
+import { PND_FORMS } from '../../lib/form50-template';
 
 const esc = (s) =>
   String(s || '')
@@ -17,6 +19,7 @@ export function printMonthlyReport({
   expenses = [],
   opexDefaults = {},
   bizInfo = {},
+  taxTerms,
   printedBy = '',
   gaps = [],
 }) {
@@ -64,10 +67,14 @@ export function printMonthlyReport({
   };
 
   const rentAmt = findOpexAmt('rent', 'rent');
-  const rentWht = Math.round(rentAmt * 0.05); // 5% ค่าเช่า
 
   const subStaffAmt = findOpexAmt('staff_sub', 'staff_sub');
-  const subStaffWht = Math.round(subStaffAmt * 0.03); // 3% รับเหมาบริการ
+  // แบบ ภ.ง.ด. เงื่อนไข และยอดภาษี ใช้ชุดเดียวกับใบ 50 ทวิ — ถ้าไม่ตรงกัน สำนักงานบัญชีจะนำส่งผิด
+  const rentTax = whtForMonth('rent', rentAmt, taxTerms, monthLabel);
+  const subTax = whtForMonth('staff_sub', subStaffAmt, taxTerms, monthLabel);
+  const pndName = (t) => PND_FORMS.find((f) => f.value === t.pnd)?.label || '';
+  const condName = (t) => (t.cond === '1' ? '' : ` — ${WHT_CONDITIONS.find((c) => c.value === t.cond)?.label || ''}`);
+  const termsKnown = !!(taxTerms?.rent?.known || taxTerms?.staff_sub?.known);
 
   const printDateStr = thaiDateTime();
 
@@ -374,18 +381,19 @@ export function printMonthlyReport({
           <th class="num" style="width: 80px;">ภาษีหักนำส่ง</th>
         </tr>
         <tr>
-          <td>ภ.ง.ด. 53 (ค่าเช่าสถานที่ — 50 ทวิ)</td>
+          <td>${pndName(rentTax)} (ค่าเช่าสถานที่${condName(rentTax)})</td>
           <td class="center">5%</td>
-          <td class="num">${fmtMoney(rentAmt)}</td>
-          <td class="num bold">${fmtMoney(rentWht)}</td>
+          <td class="num">${fmtMoney(rentTax.paid)}</td>
+          <td class="num bold">${fmtMoney(rentTax.tax)}</td>
         </tr>
         <tr>
-          <td>ภ.ง.ด. 3 (ค่าจ้างบริการ / รับเหมา — 50 ทวิ)</td>
+          <td>${pndName(subTax)} (ค่าจ้างบริการ / รับเหมา${condName(subTax)})</td>
           <td class="center">3%</td>
-          <td class="num">${fmtMoney(subStaffAmt)}</td>
-          <td class="num bold">${fmtMoney(subStaffWht)}</td>
+          <td class="num">${fmtMoney(subTax.paid)}</td>
+          <td class="num bold">${fmtMoney(subTax.tax)}</td>
         </tr>
       </table>
+      ${termsKnown ? '' : '<div style="font-size:10px;color:var(--p-muted)">ไม่พบเงื่อนไขของผู้รับเงิน จึงคิดแบบหัก ณ ที่จ่ายปกติ — เทียบกับใบ 50 ทวิ ก่อนนำส่ง</div>'}
     </div>
   </div>
 

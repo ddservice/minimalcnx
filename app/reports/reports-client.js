@@ -192,6 +192,7 @@ export default function ReportsClient({ initialMonth, initialData, role, name, i
       expenses,
       opexDefaults,
       bizInfo,
+      taxTerms: currentData.taxTerms || initialData.taxTerms,
       printedBy: name || role || 'ผู้ดูแลระบบ',
       gaps: gaps.map((g) => g.text),
     });

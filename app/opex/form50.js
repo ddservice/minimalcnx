@@ -5,7 +5,7 @@ import { useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import DateField from '../../components/date-field';
 import { stripDigits, digitsOnly, thaiMonth } from '../../lib/format';
-import { computeWht, WHT_CONDITIONS } from '../../lib/wht';
+import { computeWht, WHT_CONDITIONS, WHT_RATES } from '../../lib/wht';
 import { form50Html, FORM50_COPIES } from '../../lib/form50-template';
 import { saveForm50Payees } from './actions';
 
@@ -15,8 +15,8 @@ const thaiDate = (iso) => new Date(`${iso}T00:00:00`).toLocaleDateString('th-TH'
 
 // detail = ชนิดเงินได้ที่ระบุในข้อ 5 ของแบบ (จ่ายตามคำสั่งกรมสรรพากรที่ออกตามมาตรา 3 เตรส)
 const ITEMS = [
-  { id: 'rent', no: 1, label: 'ค่าเช่าร้าน', rate: 0.05, rateLabel: '5%', detail: 'ค่าเช่า' },
-  { id: 'staff_sub', no: 2, label: 'ค่าพนักงานแทน (รับเหมา)', rate: 0.03, rateLabel: '3%', detail: 'ค่าบริการ' },
+  { id: 'rent', no: 1, label: 'ค่าเช่าร้าน', rate: WHT_RATES.rent, rateLabel: '5%', detail: 'ค่าเช่า' },
+  { id: 'staff_sub', no: 2, label: 'ค่าพนักงานแทน (รับเหมา)', rate: WHT_RATES.staff_sub, rateLabel: '3%', detail: 'ค่าบริการ' },
 ];
 
 // ที่ผู้ใช้เลือกได้จริงในระบบนี้: บุคคลธรรมดา → ภ.ง.ด.3, นิติบุคคล → ภ.ง.ด.53

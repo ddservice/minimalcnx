@@ -3,6 +3,7 @@
 import { revalidatePath } from 'next/cache';
 import { OPEX_OPERATING, OPEX_STAFF, OPEX_TAX } from '../../lib/opex';
 import { computePayslip } from '../../lib/payslip';
+import { mergeEmpDetails } from '../../lib/employee-history';
 import { upsertBusinessConfig } from '../../lib/config-store';
 import { requireCap } from '../../lib/access';
 import { canAccess } from '../../lib/perms';
@@ -18,6 +19,7 @@ async function monthIncome(supabase, monthLabel) {
 }
 
 // บันทึกรายละเอียดพนักงาน (ชื่อ/บัตร ปชช./ธนาคาร) ลง business_config — ใช้ร่วมทุกเครื่อง/ทุกอุปกรณ์
+// details = { slots, keep, former } — ดู mergeEmpDetails()
 // (เดิมเก็บใน localStorage ของเบราว์เซอร์เท่านั้น → ข้อมูลหายถ้าเปลี่ยนเครื่อง/เบราว์เซอร์ล้าง cache)
 export async function saveEmpDetails(details) {
   const acc = await requireCap('/opex', 'edit');
@@ -26,7 +28,10 @@ export async function saveEmpDetails(details) {
     return { status: 'error', message: 'เฉพาะ Admin / Co-Admin ที่แก้ไขข้อมูลพนักงานได้' };
   }
   const { supabase } = acc;
-  const res = await upsertBusinessConfig(supabase, 'emp_details', details || {});
+  // อ่านของเดิมก่อนเสมอ แล้วรวม — ข้อมูลคนที่ออกจากช่องไปแล้วต้องไม่หาย (อ่านไม่ได้ = ไม่บันทึกทับ)
+  const { data: cur, error: readErr } = await supabase.from('business_config').select('value').eq('key', 'emp_details').maybeSingle();
+  if (readErr) return { status: 'error', message: readErr.message };
+  const res = await upsertBusinessConfig(supabase, 'emp_details', mergeEmpDetails(cur?.value, details || {}));
   if (!res.ok) return { status: 'error', message: res.message };
   revalidatePath('/opex');
   return { status: 'ok', message: 'บันทึกข้อมูลพนักงานเรียบร้อย' };
