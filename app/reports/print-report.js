@@ -17,6 +17,7 @@ export function printMonthlyReport({
   opexDefaults = {},
   bizInfo = {},
   printedBy = '',
+  gaps = [],
 }) {
   const income = sales.reduce((a, s) => a + Number(s.net_revenue || 0), 0);
   const catSum = (c) =>
@@ -295,6 +296,8 @@ export function printMonthlyReport({
     <div><strong>ผู้จัดทำ / ผู้พิมพ์รายงาน:</strong> ${esc(printedBy || 'ผู้ดูแลระบบ')}</div>
     <div><strong>วันที่และเวลาพิมพ์เอกสาร:</strong> ${esc(printDateStr)}</div>
   </div>
+
+  ${gaps.length ? `<div style="border:1px solid #333; padding:6px 10px; margin-bottom:10px;"><b>ข้อมูลยังไม่ครบ ตัวเลขกำไรเป็นเบื้องต้น:</b> ${esc(gaps.join(' · '))}</div>` : ''}
 
   <!-- สรุปภาพรวมทางการเงิน -->
   <div class="summary-grid">

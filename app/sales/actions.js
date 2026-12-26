@@ -5,6 +5,7 @@ import { computeNetRevenue } from '../../lib/gp';
 import { requireCap } from '../../lib/access';
 import { canDeleteOnPage, capsFor } from '../../lib/perms';
 import { salesDateError, canEditExistingSales } from '../../lib/sales-policy';
+import { salesWarnings } from '../../lib/data-quality';
 
 const num = (v) => {
   const n = Number(v);
@@ -45,6 +46,12 @@ export async function saveSalesAction(input) {
   };
   // net_revenue คำนวณจากค่าดิบเสมอ (authoritative ฝั่ง server)
   payload.net_revenue = computeNetRevenue(payload);
+
+  // ยอดที่น่าจะกรอกผิดช่อง → ให้ผู้กรอกยืนยันก่อน 1 ครั้ง (ไม่ใช่ข้อห้าม)
+  const warnings = salesWarnings(payload);
+  if (warnings.length && input.confirmed !== true) {
+    return { status: 'confirm', warnings, message: 'ยังไม่ได้บันทึก กรุณาตรวจยอดก่อน' };
+  }
 
   // ลิงก์หลักฐานแก้วฟรี (ถ้ามี) — RPC จะ coalesce เก็บของเดิมไว้ถ้าไม่ได้แนบใหม่
   // (ต้องรัน sql/add_free_cup_actual_cost.sql ก่อน คอลัมน์/RPC เวอร์ชันนี้ถึงจะรับค่านี้จริง)

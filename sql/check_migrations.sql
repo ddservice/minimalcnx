@@ -75,6 +75,7 @@ select
   -- แปลว่าตอนรันมีใบเสร็จซ้ำค้างอยู่ ไฟล์เลยข้ามการสร้าง index ให้ (ดู NOTICE ตอนรัน)
   exists (select 1 from pg_indexes where schemaname = 'public'
             and indexname = 'uidx_point_tx_earn_receipt')                                    as receipt_unique_index,
+  (to_regprocedure('public.get_missing_sales_days()') is not null)                           as add_missing_sales_days,
   (to_regclass('public.sales_closings') is not null
     and to_regclass('public.platform_settlements') is not null
     and to_regclass('public.platform_receipts') is not null

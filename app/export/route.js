@@ -5,6 +5,8 @@ import { readBusinessConfig } from '../../lib/config-store';
 import { logAuditEvent } from '../../lib/audit';
 import { APP_NAME, APP_SLUG } from '../../lib/brand';
 import { requireCap } from '../../lib/access';
+import { monthGaps } from '../../lib/data-quality';
+import { bangkokToday } from '../../lib/sales-policy';
 
 export const runtime = 'nodejs';
 
@@ -67,7 +69,9 @@ export async function GET(request) {
   kv('ค่าดำเนินการ', opexTotal);
   kv('รวมรายจ่าย', totalExp, 'FFC0392B');
   s1.addRow([]);
-  kv(profit >= 0 ? 'กำไรสุทธิ' : 'ขาดทุนสุทธิ', profit, profit >= 0 ? 'FF1A5FA5' : 'FFC0392B');
+  const gaps = monthGaps(monthInput, bangkokToday(), sales, expenses);
+  kv(gaps.length ? 'กำไรเบื้องต้น (ข้อมูลยังไม่ครบ)' : profit >= 0 ? 'กำไรสุทธิ' : 'ขาดทุนสุทธิ', profit, gaps.length ? null : profit >= 0 ? 'FF1A5FA5' : 'FFC0392B');
+  gaps.forEach((g) => s1.addRow([`- ${g.text}`]));
   s1.addRow([]);
   kv('แก้วฟรี (แก้ว)', freeCups, null, '#,##0');
 

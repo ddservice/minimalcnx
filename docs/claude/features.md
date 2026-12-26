@@ -1,5 +1,13 @@
 # Feature status, history, incident notes (moved verbatim from CLAUDE.md 2026-10-12)
 
+## Data-quality alerts (2026-12-26)
+
+All rules live in `lib/data-quality.js` (pure, pinned by `tests/data-quality.test.mjs`); the banner is `components/data-alert.js`.
+
+- **Incomplete profit.** `monthGaps()` flags missing sales days, no material cost (or none for more than 10 days) and, for finished months only, staff cost / operating cost that was never saved. Auto-filled OPEX defaults do not count as saved. While there are gaps, `/dashboard` and `/reports` label the figure "กำไรเบื้องต้น" without a profit colour, and `/dashboard` hides the expense/profit comparison if either month has gaps. The PDF and Excel exports carry the same note. `/analytics` computes total, average and best profit from complete, finished months only; its RPC has no per-row dates, so missing sales days are not checked there. No accounting formula changed.
+- **Wrong field.** `salesWarnings()` runs in the form and again in `saveSalesAction`, which returns `status: 'confirm'` until the user confirms. It is a confirmation, not a block. Editing any number clears the confirmation. The baht-per-cup range (25-150) applies to the original shop only; other shops still get the "cups equals a money field" check. Origin: on 2026-12-23 cash + K-Shop (4,347) was typed as cups (87).
+- **Forgotten days.** `/sales` lists unrecorded days in the last 14 via `get_missing_sales_days()` (`sql/add_missing_sales_days.sql`), because Staff RLS exposes today's row only. The function returns dates, never amounts. Staff still cannot back-fill; the banner tells them to pass the POS slip to a manager. `/dashboard` covers the same window across a month boundary. From 17:00 Thai time (22:00 for other shops) both pages also flag today if it is not recorded. These are in-app only: nothing is pushed to a phone.
+
 ## Daily closing and platform settlements (2026-11-21)
 
 After saving sales, use the separate closing evidence panel to attach a photo or PDF to the date. Staff can upload for a daily sales row they recorded that day. Sales editors can attach evidence to historical records they can access.

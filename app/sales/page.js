@@ -11,6 +11,8 @@ import { readBusinessConfig } from '../../lib/config-store';
 
 import { redirect } from 'next/navigation';
 import { bangkokToday, canEditExistingSales } from '../../lib/sales-policy';
+import { needsTodayReminder, shortDate } from '../../lib/data-quality';
+import DataAlert from '../../components/data-alert';
 
 export default async function SalesPage({ searchParams }) {
   const { supabase, user, role, name, isAdmin, allowed, caps, perms } = await requirePage('/sales');
@@ -20,11 +22,13 @@ export default async function SalesPage({ searchParams }) {
   if (role === 'staff' && sp?.date && sp.date !== today) redirect('/sales');
   const date = sp?.date && /^\d{4}-\d{2}-\d{2}$/.test(sp.date) ? sp.date : today;
 
-  const [{ data: existing }, bizInfo, { data: todayEditGranted }] = await Promise.all([
+  const [{ data: existing }, bizInfo, { data: todayEditGranted }, { data: missingDays }] = await Promise.all([
     supabase.from('sales_daily').select('*').eq('date', date).maybeSingle(),
     readBusinessConfig(supabase, 'biz_info', {}),
     role === 'staff' ? supabase.rpc('fn_can_edit_sales_today') : Promise.resolve({ data: false }),
+    supabase.rpc('get_missing_sales_days'), // ยังไม่ได้รัน sql/add_missing_sales_days.sql → data = null ไม่แสดงคำเตือน
   ]);
+  const missing = missingDays || [];
   const defaultCoffeePrice = Number(bizInfo?.free_cup_cost) || 55;
   const closeState = await readClosing(supabase, date);
   const canManage = ['admin', 'co-admin', 'manager'].includes(role);
@@ -35,6 +39,14 @@ export default async function SalesPage({ searchParams }) {
     <AppShell role={role} name={name} isAdmin={isAdmin} allowed={allowed}>
       <PageHeader icon="ti-cash" title="บันทึกยอดขายรายวัน" />
       {canManage && caps['/reports'].view && <Link className="recon-button" href="/sales/settlements">กระทบยอดเงินรับจากแพลตฟอร์ม</Link>}
+      {missing.length > 0 && (
+        <DataAlert title={`ยังไม่ได้กรอกยอดขาย ${missing.length} วัน`}>
+          {role === 'staff'
+            ? <p>วันที่ {missing.map(shortDate).join(', ')} · กรอกย้อนหลังเองไม่ได้ ส่งใบ POS ให้ผู้จัดการกรอก</p>
+            : <div className="data-alert-actions">{missing.map((d) => <Link key={d} className="link-btn" href={`/sales?date=${d}`}>{shortDate(d)}</Link>)}</div>}
+        </DataAlert>
+      )}
+      {date === today && needsTodayReminder(!!existing) && <DataAlert title="ปิดร้านแล้ว แต่วันนี้ยังไม่ได้กรอกยอดขาย" />}
       {/* key={date} → บังคับ remount ตอนเปลี่ยนวันที่ ไม่งั้น useState ที่ initialize จาก existing
           จะรันแค่ครั้งแรกตอน mount เท่านั้น เปลี่ยนวันที่แล้ว props เปลี่ยนแต่ state ค้างของวันเก่า */}
       <SalesForm

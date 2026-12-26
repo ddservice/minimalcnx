@@ -9,6 +9,8 @@ import DateField from '../../components/date-field';
 import NumberInput from '../../components/number-input';
 import AccessBanner from '../../components/access-banner';
 import { ACCESS_HINT } from '../../lib/perms';
+import DataAlert from '../../components/data-alert';
+import { salesWarnings } from '../../lib/data-quality';
 import { saveSalesAction, deleteSalesAction } from './actions';
 
 const EVIDENCE_BUCKET = 'evidence';
@@ -31,6 +33,7 @@ export default function SalesForm({
   const [msg, setMsg] = useState(null); // { text, type }
   const [saving, setSaving] = useState(false);
   const [uploading, setUploading] = useState(false);
+  const [needConfirm, setNeedConfirm] = useState(false); // กดบันทึกแล้วเจอยอดผิดปกติ รอยืนยัน
   const savingRef = useRef(false);
 
   // coffee_price ไม่ได้เก็บใน DB — back-compute จาก free_cup_cost/free_cups ถ้ามี, ไม่งั้นใช้ค่าตั้งต้นจากตั้งค่า
@@ -54,7 +57,8 @@ export default function SalesForm({
   const [evidenceUrl, setEvidenceUrl] = useState(existing?.free_cup_evidence_url || '');
   const [evidenceStatus, setEvidenceStatus] = useState(null); // { text, type }
 
-  const set = (k) => (v) => setF({ ...f, [k]: v });
+  // แก้ตัวเลขใดก็ตาม = ต้องตรวจใหม่ ไม่ใช้คำยืนยันของตัวเลขชุดเก่า
+  const set = (k) => (v) => { setNeedConfirm(false); setF({ ...f, [k]: v }); };
 
   // แนบหลักฐานแก้วฟรี (แคปจาก LINE OA / POS) → Supabase Storage bucket 'evidence'
   async function onEvidenceFile(e) {
@@ -103,9 +107,16 @@ export default function SalesForm({
     }
   }
 
-  async function onSubmit(e) {
+  const warnings = salesWarnings(f);
+
+  function onSubmit(e) {
     e.preventDefault();
+    save(false);
+  }
+
+  async function save(confirmed) {
     if (savingRef.current || uploading || !canSave) return;
+    if (warnings.length && !confirmed) { setNeedConfirm(true); setMsg(null); return; }
     savingRef.current = true;
     setSaving(true);
     setMsg(null);
@@ -123,7 +134,9 @@ export default function SalesForm({
         free_cups: f.free_cups,
         free_cup_cost: freeCupCost,
         free_cup_evidence_url: evidenceUrl,
+        confirmed,
       });
+      setNeedConfirm(res.status === 'confirm');
       setMsg({ text: res.message, type: res.status === 'ok' ? 'ok' : 'err' });
       if (res.status === 'ok') startTransition(() => router.refresh());
     } catch {
@@ -220,6 +233,15 @@ export default function SalesForm({
           </div>
         )}
       </div>
+
+      {needConfirm && warnings.length > 0 && (
+        <DataAlert title="ยังไม่ได้บันทึก ตรวจยอดนี้ก่อน" role="alert">
+          <ul>{warnings.map((w) => <li key={w}>{w}</li>)}</ul>
+          <div className="data-alert-actions">
+            <button type="button" className="link-btn" onClick={() => save(true)}>ยอดถูกแล้ว บันทึกเลย</button>
+          </div>
+        </DataAlert>
+      )}
 
       {/* สรุป */}
       <div style={{ ...card, background: '#f5ede3' }}>

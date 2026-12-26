@@ -14,6 +14,9 @@ import Kpi from '../../components/kpi';
 import DateField from '../../components/date-field';
 import { getMonthlyReportAction } from './actions';
 import { printMonthlyReport } from './print-report';
+import { monthGaps } from '../../lib/data-quality';
+import { bangkokToday } from '../../lib/sales-policy';
+import DataAlert from '../../components/data-alert';
 
 const PAGE_SIZE_OPTIONS = [10, 20, 50, 100, 'all'];
 
@@ -104,6 +107,7 @@ export default function ReportsClient({ initialMonth, initialData, role, name, i
   const opexTotal = computeEffectiveOpex(expenses, opexDefaults);
   const totalExp = matTotal + bakTotal + miscTotal + opexTotal;
   const profit = income - totalExp;
+  const gaps = monthGaps(month, bangkokToday(), sales, expenses);
 
   const totalCups = sales.reduce((a, s) => a + Number(s.total_cups || 0), 0);
   const pastryRev = sales.reduce((a, s) => a + Number(s.pastry_revenue || 0), 0);
@@ -189,6 +193,7 @@ export default function ReportsClient({ initialMonth, initialData, role, name, i
       opexDefaults,
       bizInfo,
       printedBy: name || role || 'ผู้ดูแลระบบ',
+      gaps: gaps.map((g) => g.text),
     });
   }
 
@@ -216,10 +221,16 @@ export default function ReportsClient({ initialMonth, initialData, role, name, i
         </a>
       </PageHeader>
 
+      {gaps.length > 0 && !isLoading && (
+        <DataAlert title="ข้อมูลเดือนนี้ยังไม่ครบ กำไรยังเป็นตัวเลขเบื้องต้น">
+          <ul>{gaps.map((g) => <li key={g.key}>{g.text}</li>)}</ul>
+        </DataAlert>
+      )}
+
       <div className="kpis">
         <Kpi label="รายรับสุทธิ (หัก GP)" value={fmtMoney(income)} sub="บาท" cls="green" icon="ti-trending-up" />
         <Kpi label="รายจ่ายรวม" value={fmtMoney(totalExp)} sub="บาท" cls="red" icon="ti-trending-down" />
-        <Kpi label={profit >= 0 ? 'กำไรสุทธิ' : 'ขาดทุนสุทธิ'} value={fmtMoney(profit)} sub="บาท" cls={profit >= 0 ? 'blue' : 'red'} icon="ti-scale" />
+        <Kpi label={gaps.length ? 'กำไรเบื้องต้น' : profit >= 0 ? 'กำไรสุทธิ' : 'ขาดทุนสุทธิ'} value={fmtMoney(profit)} sub={gaps.length ? 'ข้อมูลยังไม่ครบ' : 'บาท'} cls={gaps.length ? undefined : profit >= 0 ? 'blue' : 'red'} icon="ti-scale" />
       </div>
 
       <RevenueChart sales={sales} />

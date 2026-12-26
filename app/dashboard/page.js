@@ -9,6 +9,8 @@ import MonthPicker from '../reports/month-picker';
 import { currentMonthInput, monthInputToLabel } from '../../lib/opex';
 import { prevMonthInput, cutoffDay, missingSalesDays, summarizeMonth, pctChange } from '../../lib/dashboard';
 import { readBusinessConfig } from '../../lib/config-store';
+import { monthGaps, recentMissingDays, needsTodayReminder } from '../../lib/data-quality';
+import DataAlert from '../../components/data-alert';
 
 const ACTIONS = [
   { href: '/sales', label: 'บันทึกยอดขาย', icon: 'ti-cash', desc: 'ยอดขายรายวัน + delivery' },
@@ -60,7 +62,16 @@ export default async function DashboardPage({ searchParams }) {
   const salesDates = (summary?.sales || []).map((s) => String(s.date).slice(0, 10));
   const upto = cutoffDay(monthInput, todayISO(), salesDates);
   // เดือนย้อนหลังที่ไม่มียอดขายเลยสักวัน = เดือนที่ยังไม่ได้ใช้ระบบ ไม่ใช่ "ลืมกรอก 30 วัน"
-  const missing = !isThisMonth && !salesDates.length ? [] : missingSalesDays(monthInput, salesDates, upto);
+  const inMonth = !isThisMonth && !salesDates.length ? [] : missingSalesDays(monthInput, salesDates, upto);
+  // เดือนปัจจุบัน: รวมวันที่ค้างจากปลายเดือนก่อนด้วย ไม่งั้นพอขึ้นเดือนใหม่คำเตือนจะหายไปเอง
+  const prevDates = (prevSummary?.sales || []).map((s) => String(s.date).slice(0, 10));
+  const missing = isThisMonth
+    ? [...new Set([...recentMissingDays(todayISO(), [...prevDates, ...salesDates]), ...inMonth])].sort()
+    : inMonth;
+  const remindToday = isThisMonth && needsTodayReminder(salesDates.includes(todayISO()));
+  const gaps = monthGaps(monthInput, todayISO(), summary?.sales, summary?.expenses);
+  const incomplete = gaps.length > 0;
+  const costGaps = gaps.filter((g) => g.key !== 'sales'); // วันยอดขายที่ขาดมีกล่องของตัวเองด้านล่าง
 
   const cur = summarizeMonth(summary, opexDefaults);
   const { income, totalExp, profit, totalCups, pastryPieces, freeCups } = cur;
@@ -75,6 +86,9 @@ export default async function DashboardPage({ searchParams }) {
     : isThisMonth
       ? `▲▼ เทียบกับวันที่ 1–${upto} ของเดือน ${prevLabel} · ค่าดำเนินการนับเต็มเดือนทั้งสองฝั่ง`
       : `▲▼ เทียบกับเดือน ${prevLabel} ทั้งเดือน`;
+  // เทียบกำไร/รายจ่ายเฉพาะเมื่อทั้งสองเดือนลงข้อมูลครบ — ไม่งั้น "รายจ่ายลด 47%" คือแค่ยังไม่ได้ลง
+  const canCompareCost = !!prev && !incomplete
+    && !monthGaps(prevInput, todayISO(), prevSummary?.sales, prevSummary?.expenses).length;
   const canOpenSales = !allowed || allowed.includes('/sales');
 
   return (
@@ -83,6 +97,26 @@ export default async function DashboardPage({ searchParams }) {
         {!isThisMonth && <Link className="link-btn" href="/dashboard">กลับเดือนนี้</Link>}
         <MonthPicker value={monthInput} basePath="/dashboard" max={thisMonth} />
       </PageHeader>
+
+      {remindToday && (
+        <DataAlert title="วันนี้ยังไม่ได้กรอกยอดขาย">
+          {canOpenSales && <div className="data-alert-actions"><Link className="link-btn" href="/sales">กรอกยอดวันนี้</Link></div>}
+        </DataAlert>
+      )}
+
+      {costGaps.length > 0 && (
+        <DataAlert title="รายจ่ายยังไม่ครบ อย่าเพิ่งใช้กำไรนี้ตัดสินใจ">
+          <ul>{costGaps.map((g) => <li key={g.key}>{g.text}</li>)}</ul>
+          <div className="data-alert-actions">
+            {gaps.some((g) => g.key === 'materials') && (!allowed || allowed.includes('/expenses')) && (
+              <Link className="link-btn" href="/expenses">ลงรายจ่าย</Link>
+            )}
+            {gaps.some((g) => g.key === 'staff' || g.key === 'operating') && (!allowed || allowed.includes('/opex')) && (
+              <Link className="link-btn" href={`/opex?month=${monthInput}`}>ลงค่าดำเนินการ</Link>
+            )}
+          </div>
+        </DataAlert>
+      )}
 
       {missing.length > 0 && (
         <div className="card" style={{ borderColor: 'var(--color-accent)' }}>
@@ -108,8 +142,8 @@ export default async function DashboardPage({ searchParams }) {
 
       <div className="kpis">
         <Kpi icon="ti-trending-up" label={`รายรับ${suffix}`} value={fmtMoney(income)} sub={`บาท (หัก GP) · ${ml}`} cls="green" delta={prev && pctDelta(income, prev.income, 'up')} />
-        <Kpi icon="ti-trending-down" label={`รายจ่าย${suffix}`} value={fmtMoney(totalExp)} sub="บาท" cls="red" delta={prev && pctDelta(totalExp, prev.totalExp, 'down')} />
-        <Kpi icon="ti-scale" label={profit >= 0 ? 'กำไรสุทธิ' : 'ขาดทุนสุทธิ'} value={fmtMoney(profit)} sub="บาท / เดือน" cls={profit >= 0 ? 'blue' : 'red'} delta={prev && bahtDelta(profit, prev.profit)} />
+        <Kpi icon="ti-trending-down" label={`รายจ่าย${suffix}`} value={fmtMoney(totalExp)} sub="บาท" cls="red" delta={canCompareCost && pctDelta(totalExp, prev.totalExp, 'down')} />
+        <Kpi icon="ti-scale" label={incomplete ? 'กำไรเบื้องต้น' : profit >= 0 ? 'กำไรสุทธิ' : 'ขาดทุนสุทธิ'} value={fmtMoney(profit)} sub={incomplete ? 'ข้อมูลยังไม่ครบ' : 'บาท / เดือน'} cls={incomplete ? undefined : profit >= 0 ? 'blue' : 'red'} delta={canCompareCost && bahtDelta(profit, prev.profit)} />
         <Kpi icon="ti-cup" label="ยอดขายรวม" value={fmtMoney(totalCups)} sub="แก้ว" delta={prev && pctDelta(totalCups, prev.totalCups, 'up')} />
         <Kpi icon="ti-cookie" label="ขนม" value={fmtMoney(pastryPieces)} sub="ชิ้น" delta={prev && pctDelta(pastryPieces, prev.pastryPieces, 'up')} />
         <Kpi icon="ti-gift" label="แก้วฟรี" value={fmtMoney(freeCups)} sub="แก้ว" delta={prev && pctDelta(freeCups, prev.freeCups, null)} />
