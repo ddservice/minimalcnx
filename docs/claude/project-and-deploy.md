@@ -1,5 +1,11 @@
 # Project, working copy, deploy, repo layout (moved verbatim from CLAUDE.md 2026-10-12)
 
+## Pay history by person deployed (2026-12-26)
+
+`fd76801` is live, no SQL and no data migration. Read-only checks on live data: every reprinted slip showed the person paid that month, yearly totals were split per person, and the October report tax matched the 50 bis forms. Rollback image: `minimalcnx:rollback-before-payhistory-20261226` (`76907c033d6f`).
+
+Known issue, not fixed: for a month not saved yet, `/opex` prefills salaries from the last month viewed in that browser (`localStorage` `mm69_emp_slip`), so opening an old month first can prefill an old salary.
+
 ## Flat UI deployed (2026-12-26)
 
 `1f03cd8` is live, no SQL. All 18 checked URLs returned 200; October and November totals, the analytics average and the 2026-12-23 sales row matched the figures before the deploy. The monthly report print view was rendered from live data; the payslip and 50 bis forms were not printed. Rollback image: `minimalcnx:rollback-before-ui-20261226` (`1c48bbc752cd`).
