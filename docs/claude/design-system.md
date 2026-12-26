@@ -8,6 +8,7 @@
 - **Figures** sit in one bordered strip, right-aligned, tabular: `.kpis` + `<Kpi label value sub tone delta />` (2 per row on phones, one row from 860px). `Kpi` has no `icon`, `cls` or `plain` any more; `tone` is `good`/`bad`. The home page uses `.fin` (profit, income, expense) then the daily chart and the pending-work list (`.rows`).
 - **Charts:** `components/bar-chart.js` draws HTML bars, so labels stay 12px on phones. The selected bar is read in the card heading, not in a floating tooltip. Days without a record leave a gap.
 - **Dates:** `thaiMonth()`, `thaiMonthShort()`, `thaiDate()` in `lib/format.js` (Buddhist era, own month table so server and browser text match). `DateField` displays them. The pop-up calendar is the browser's own and follows the device language. Stored values are unchanged (`YYYY-MM-DD`, `MM/YYYY`).
+- **Thai time:** never add 7 hours and then read with `getDate()`/`getHours()`; a browser in Thailand adds the 7 hours again (the monthly report printed 21:41 at 14:41 until 2026-12-26). Use `thaiDateTime()`, `currentMonthInput()` or `bangkokToday()`.
 - **Sales form** follows the shop's handwritten slip: cash, transfer, subtotal, Shopee, Grab, LINE MAN, subtotal, total; then counts from the POS slip. Rows use `.slip-row`. Keep this order.
 - **`<DataTable compact>`** is for five-column number tables: two lines per row on phones.
 - **Wording:** plain Thai. No "CDP", "RFM", "Anti-Fraud" or "MoM" on screen; segment names come from `RFM_LABEL` in `lib/rfm.js`.

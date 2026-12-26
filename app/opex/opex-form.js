@@ -3,7 +3,7 @@ import Icon from '../../components/icon';
 
 import { useState, useEffect, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
-import { OPEX_OPERATING, OPEX_STAFF, OPEX_TAX, DEFAULT_EMPLOYEES } from '../../lib/opex';
+import { OPEX_OPERATING, OPEX_STAFF, OPEX_TAX, DEFAULT_EMPLOYEES, currentMonthInput } from '../../lib/opex';
 import { computePayslip } from '../../lib/payslip';
 import { APP_NAME } from '../../lib/brand';
 import { summarizeEmployeeYear } from '../../lib/wht';
@@ -112,8 +112,8 @@ function printSlip(e, ps, monthLabel, bizInfo) {
 function monthsAgo(monthLabel) {
   const [mm, yy] = String(monthLabel || '').split('/').map(Number);
   if (!mm || !yy) return 0;
-  const now = new Date(Date.now() + 7 * 60 * 60 * 1000);
-  return (now.getFullYear() - yy) * 12 + (now.getMonth() + 1 - mm);
+  const [curY, curM] = currentMonthInput().split('-').map(Number);
+  return (curY - yy) * 12 + (curM - mm);
 }
 
 export default function OpexForm({ monthInput, monthLabel, existing, income = 0, bizInfo = {}, isAdmin = false, opexDefaults = {}, empPayHistory = {}, empDetails = {}, canEditEmpDetails = false, access = {}, hasSaved = false }) {

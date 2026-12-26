@@ -1,4 +1,4 @@
-import { fmtMoney, thaiMonth } from '../../lib/format';
+import { fmtMoney, thaiDateTime, thaiMonth } from '../../lib/format';
 import { computeEffectiveOpex } from '../../lib/opex';
 import { EXPENSE_CATEGORIES } from '../../lib/expense-categories';
 import { APP_NAME } from '../../lib/brand';
@@ -69,8 +69,7 @@ export function printMonthlyReport({
   const subStaffAmt = findOpexAmt('staff_sub', 'staff_sub');
   const subStaffWht = Math.round(subStaffAmt * 0.03); // 3% รับเหมาบริการ
 
-  const now = new Date(Date.now() + 7 * 60 * 60 * 1000);
-  const printDateStr = `${now.getDate().toString().padStart(2, '0')}/${(now.getMonth() + 1).toString().padStart(2, '0')}/${now.getFullYear()} ${now.getHours().toString().padStart(2, '0')}:${now.getMinutes().toString().padStart(2, '0')} น.`;
+  const printDateStr = thaiDateTime();
 
   const bizName = bizInfo.name || APP_NAME;
   const bizTaxId = bizInfo.tax_id ? `เลขประจำตัวผู้เสียภาษีอากร: ${bizInfo.tax_id}` : '';

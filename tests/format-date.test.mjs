@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { thaiDate, thaiMonth, thaiMonthShort } from '../lib/format.js';
+import { thaiDate, thaiDateTime, thaiMonth, thaiMonthShort } from '../lib/format.js';
 
 test('thaiMonth: รับทั้งรูปแบบช่องเลือกเดือนและ month_label', () => {
   assert.equal(thaiMonth('2026-12'), 'ธันวาคม 2569');
@@ -19,4 +19,10 @@ test('วันที่ว่างหรือผิดรูปแบบค�
     assert.equal(thaiMonth(v), '');
     assert.equal(thaiDate(v), '');
   }
+});
+
+test('thaiDateTime: เวลาไทย ไม่บวก 7 ชั่วโมงซ้ำ และข้ามวัน/ปีถูกต้อง', () => {
+  assert.equal(thaiDateTime(new Date('2026-12-26T07:41:00Z')), '26 ธ.ค. 2569 14:41 น.');
+  assert.equal(thaiDateTime(new Date('2026-12-26T10:30:00Z')), '26 ธ.ค. 2569 17:30 น.');
+  assert.equal(thaiDateTime(new Date('2026-12-31T17:05:00Z')), '1 ม.ค. 2570 00:05 น.');
 });

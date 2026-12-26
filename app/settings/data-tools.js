@@ -4,17 +4,13 @@ import Icon from '../../components/icon';
 import { useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import DateField from '../../components/date-field';
+import { currentMonthInput } from '../../lib/opex';
 import { deleteMonthAction, dedupMonthAction } from './actions';
-
-function curMonth() {
-  const d = new Date(Date.now() + 7 * 60 * 60 * 1000);
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
-}
 
 export default function DataTools() {
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
-  const [month, setMonth] = useState(curMonth());
+  const [month, setMonth] = useState(currentMonthInput());
   const [scope, setScope] = useState('all');
   const [msg, setMsg] = useState(null);
 
