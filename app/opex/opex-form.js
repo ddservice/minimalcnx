@@ -7,7 +7,7 @@ import { OPEX_OPERATING, OPEX_STAFF, OPEX_TAX, DEFAULT_EMPLOYEES, currentMonthIn
 import { computePayslip } from '../../lib/payslip';
 import { APP_NAME } from '../../lib/brand';
 import { summarizeEmployeeYear, whtForMonth } from '../../lib/wht';
-import { EMP_DETAIL_FIELDS, aliasResolver, employeeNo, entryKey, findPerson, fullNameOf, groupHistory, personKey, splitName } from '../../lib/employee-history';
+import { EMP_DETAIL_FIELDS, aliasResolver, employeeNo, entryKey, findPerson, fullNameOf, groupHistory, lastPaidBefore, personKey, splitName } from '../../lib/employee-history';
 import { form50Html } from '../../lib/form50-template';
 import { stripDigits, digitsOnly, thaiMonth } from '../../lib/format';
 import NumberInput from '../../components/number-input';
@@ -183,24 +183,26 @@ export default function OpexForm({ monthInput, monthLabel, existing, income = 0,
       const pastKey = paidKey && !paidKey.startsWith('slot:') && slotKey && paidKey !== slotKey ? paidKey : '';
       const dbDetail = pastKey ? (findPerson(empDetails, pastKey) || splitName(monthHist.label)) : slotDetail;
       const who = pastKey || slotKey;
-      // ค่าที่จำไว้ในเครื่องใช้ได้เฉพาะเมื่อเป็นคนเดียวกัน ไม่งั้นใช้เดือนล่าสุดของคนนั้น
+      // เดือนที่ยังไม่บันทึก: ตั้งต้นจากเดือนก่อนหน้าที่บันทึกจริงของคนนั้น ไม่ใช่จากเดือนที่เพิ่งเปิดดูในเครื่องนี้
+      // (localStorage ถูกเขียนทับทุกครั้งที่เปิดเดือนใดก็ตาม) — ใช้ค่าในเครื่องเฉพาะคนที่ยังไม่มีประวัติเลย
       const local = slips[i] || {};
-      const last = groups.find((g) => g.key === who)?.rows[0];
-      const slip = !who || canon(personKey(local.label)) === who ? local
-        : last ? { salary: String(last.salary ?? ''), position: String(last.position ?? ''), commRate: String(last.commRate ?? 0) } : {};
+      const last = lastPaidBefore(groups.find((g) => g.key === (who || `slot:${key}`))?.rows, monthLabel);
+      const slip = last
+        ? { salary: String(last.salary ?? ''), position: String(last.position ?? ''), commRate: String(last.commRate ?? 0), diligence: String(last.diligence ?? '') }
+        : !who || canon(personKey(local.label)) === who ? local : {};
       const detail = {};
       EMP_DETAIL_FIELDS.forEach((f) => {
         // DB มาก่อนเสมอ; localStorage เป็นแค่ fallback ช่วงเปลี่ยนผ่าน (เผื่อมีของเก่าค้างอยู่ในเครื่องนี้)
         detail[f] = dbDetail[f] ?? slip[f] ?? '';
       });
       return {
-        // เติมเงินเดือน/ตำแหน่งตั้งต้นจากข้อมูลเดิม (localStorage ทับได้ — ไม่ใช่ข้อมูลอ่อนไหว)
+        // เติมเงินเดือน/ตำแหน่งตั้งต้นจากข้อมูลเดิม (ดู slip ด้านบน)
         salary: monthHist ? String(monthHist.salary ?? '') : slip.salary ?? def.salary ?? '',
         position: monthHist ? String(monthHist.position ?? '') : slip.position ?? def.position ?? '',
         commRate: monthHist ? String(monthHist.commRate ?? 0) : slip.commRate ?? '0',
         diligence: monthHist ? String(monthHist.diligence ?? '') : slip.diligence ?? '',
         // สถานะประกันสังคมเป็นของตัวพนักงาน → เดือนใหม่ยกมาจากเดือนล่าสุดที่บันทึกไว้
-        noSso: monthHist ? !!monthHist.noSso : !!((who ? last : empHist[0])?.noSso ?? slip.noSso),
+        noSso: monthHist ? !!monthHist.noSso : !!(last?.noSso ?? slip.noSso),
         // คืนเงินประกันเป็นรายการครั้งเดียวของเดือนนั้น — ห้ามยกไปเดือนอื่น และไม่เก็บใน localStorage
         refund: monthHist?.refund ? String(monthHist.refund) : '',
         // รายละเอียดสำหรับหนังสือรับรองเงินเดือน — เก็บที่ฐานข้อมูลเป็นหลัก (business_config.emp_details)

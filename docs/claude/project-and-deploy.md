@@ -4,7 +4,7 @@
 
 `fd76801` is live, no SQL and no data migration. Read-only checks on live data: every reprinted slip showed the person paid that month, yearly totals were split per person, and the October report tax matched the 50 bis forms. Rollback image: `minimalcnx:rollback-before-payhistory-20261226` (`76907c033d6f`).
 
-Known issue, not fixed: for a month not saved yet, `/opex` prefills salaries from the last month viewed in that browser (`localStorage` `mm69_emp_slip`), so opening an old month first can prefill an old salary.
+Follow-up, same day: a month not saved yet now prefills each person's pay from their latest saved month before it (`lastPaidBefore()`), not from the month last viewed in that browser. `localStorage` is used only for people with no history.
 
 ## Flat UI deployed (2026-12-26)
 

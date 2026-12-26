@@ -1,7 +1,7 @@
 // ประวัติจ่ายเงินแยกตามคน — ช่องพนักงานเปลี่ยนคนได้ เงินของคนเก่าห้ามไปออกชื่อคนใหม่
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { aliasResolver, employeeNo, entryKey, findPerson, groupHistory, mergeEmpDetails, personKey, splitName } from '../lib/employee-history.js';
+import { aliasResolver, employeeNo, entryKey, findPerson, groupHistory, lastPaidBefore, mergeEmpDetails, personKey, splitName } from '../lib/employee-history.js';
 import { summarizeEmployeeYear, whtForMonth, whtTerms } from '../lib/wht.js';
 
 const row = (month, label, gross, x = {}) => ({ month, label, gross, netTransfer: gross, companyCost: gross, commTax: 0, ssoEmp: 0, ...x });
@@ -46,6 +46,15 @@ test('จ่ายเงินโดยยังไม่ใส่ชื่อ�
   assert.equal(by(g, 'สี่ ล่าสุด').rows.length, 1);
   assert.ok(g.some((x) => x.key === 'slot:emp3'));
   assert.equal(entryKey({ label: '' }, 'emp3'), 'slot:emp3');
+});
+
+test('ค่าตั้งต้นของเดือนใหม่มาจากเดือนก่อนหน้าที่บันทึกจริง ไม่ใช่เดือนที่เปิดดูล่าสุด', () => {
+  const rows = [{ month: '12/2025', salary: 12000 }, { month: '09/2026', salary: 13000 }, { month: '10/2026', salary: 14000 }, { month: '01/2027', salary: 15000 }];
+  assert.equal(lastPaidBefore(rows, '12/2026').salary, 14000);
+  assert.equal(lastPaidBefore(rows, '01/2026').salary, 12000);
+  assert.equal(lastPaidBefore(rows, '02/2027').salary, 15000);
+  assert.equal(lastPaidBefore(rows, '11/2025').salary, 15000);
+  assert.equal(lastPaidBefore([], '11/2025'), null);
 });
 
 test('ลำดับพนักงานบน 50 ทวิ ไม่ซ้ำกัน เรียงตามเดือนแรกที่จ่าย', () => {
