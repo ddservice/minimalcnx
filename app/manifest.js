@@ -1,4 +1,4 @@
-import { APP_NAME } from '../lib/brand';
+import { APP_NAME, BACKGROUND_COLOR, THEME_COLOR } from '../lib/brand';
 
 export default function manifest() {
   return {
@@ -9,8 +9,8 @@ export default function manifest() {
     scope: '/',
     display: 'standalone',
     orientation: 'portrait-primary',
-    background_color: '#f7f3ee',
-    theme_color: '#3d2b1f',
+    background_color: BACKGROUND_COLOR,
+    theme_color: THEME_COLOR,
     lang: 'th',
     icons: [
       {

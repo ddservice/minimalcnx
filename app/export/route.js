@@ -53,7 +53,7 @@ export async function GET(request) {
   // ── Sheet 1: สรุป ──
   const s1 = wb.addWorksheet('สรุป');
   s1.columns = [{ width: 32 }, { width: 18 }];
-  s1.addRow([`สรุปรายเดือน — ${monthLabel}`]).font = { bold: true, size: 14 };
+  s1.addRow([`สรุปรายเดือน ${thaiMonth(monthInput)}`]).font = { bold: true, size: 14 };
   s1.addRow([]);
   const kv = (label, val, color, fmt) => {
     const r = s1.addRow([label, val]);

@@ -1,7 +1,7 @@
 'use client';
 import Icon from '../../components/icon';
 
-import { useRef, useState, useTransition } from 'react';
+import { useId, useRef, useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import { gpNet, computeSalesReconciliation } from '../../lib/gp';
 import { createClient } from '../../lib/supabase/client';
@@ -95,6 +95,7 @@ export default function SalesForm({
   const grabNet = gpNet('grab', f.grab_before_gp);
   const linemanNet = gpNet('lineman', f.lineman_before_gp);
   const { expectedPos, gross, net: netRevenue } = computeSalesReconciliation(f);
+  const shopTotal = (Number(f.cash_amount) || 0) + (Number(f.kshop_amount) || 0);
   const freeCupCost =
     Math.round((Number(f.free_cups) || 0) * (Number(f.coffee_price) || 0) * 100) /
     100;
@@ -173,48 +174,32 @@ export default function SalesForm({
         )}
       </div>
 
-      <div style={card}>
-        <h2 style={h2}>ภาพรวมยอดขายก่อนบันทึก</h2>
-        <div style={grid}>
-          <div>ยอดที่คาดใน POS <strong>{fmt(expectedPos)} บาท</strong></div>
-          <div>ทุกช่องทางก่อน GP <strong>{fmt(gross)} บาท</strong></div>
-          <div>ทุกช่องทางหลัง GP <strong>{fmt(netRevenue)} บาท</strong></div>
-        </div>
-      </div>
       <fieldset disabled={readOnly || saving || isPending || uploading} style={{ border: 0, padding: 0, margin: 0, minInlineSize: 0 }}>
 
-      {/* ยอดขายหน้าร้าน */}
+      {/* ลำดับช่องตรงกับใบสรุปที่ร้านเขียน: เงินสด → เงินโอน → เดลิเวอรี แล้วค่อยจำนวนจากใบ POS */}
       <div style={card}>
-        <h2 style={h2}>ยอดขายหน้าร้าน</h2>
-        <div style={grid}>
-          <Field label="ยอดขายรวม (แก้ว)" value={f.total_cups} onChange={set('total_cups')} />
-          <Field label="K-Shop (฿)" value={f.kshop_amount} onChange={set('kshop_amount')} />
-          <Field label="เงินสด (฿)" value={f.cash_amount} onChange={set('cash_amount')} />
-        </div>
+        <h2 style={h2}>ยอดเงินตามใบสรุป</h2>
+        <SlipRow label="เงินสด" unit="บาท" value={f.cash_amount} onChange={set('cash_amount')} />
+        <SlipRow label="เงินโอน (K-Shop)" unit="บาท" value={f.kshop_amount} onChange={set('kshop_amount')} />
+        <SlipTotal label="รวมหน้าร้าน" value={shopTotal} />
+        <SlipRow label="Shopee" unit="บาท ก่อนหัก GP" value={f.shopee_before_gp} onChange={set('shopee_before_gp')} net={shopeeNet} />
+        <SlipRow label="Grab" unit="บาท ก่อนหัก GP" value={f.grab_before_gp} onChange={set('grab_before_gp')} net={grabNet} />
+        <SlipRow label="LINE MAN" unit="บาท ก่อนหัก GP" value={f.lineman_before_gp} onChange={set('lineman_before_gp')} net={linemanNet} />
+        <SlipTotal label="รวมเดลิเวอรี" value={gross - shopTotal} />
+        <SlipTotal label="รวมทั้งหมด" value={gross} />
+        <p className="muted" style={{ fontSize: 'var(--fs-sm)', marginTop: 8 }}>
+          ยอดขายสุทธิบนใบ POS ควรเป็น {fmt(expectedPos)} บาท (เงินสด + เงินโอน + LINE MAN)
+        </p>
       </div>
 
-      {/* Delivery — หัก GP อัตโนมัติ */}
       <div style={card}>
-        <h2 style={h2}>Delivery Platforms <span style={{ fontSize: 'var(--fs-sm)', fontWeight: 400, color: 'var(--muted)' }}>(กรอกยอดก่อนหัก GP)</span></h2>
-        <div style={grid}>
-          <FieldNet label="Shopee Food" value={f.shopee_before_gp} onChange={set('shopee_before_gp')} net={shopeeNet} />
-          <FieldNet label="Grab" value={f.grab_before_gp} onChange={set('grab_before_gp')} net={grabNet} />
-          <FieldNet label="Lineman" value={f.lineman_before_gp} onChange={set('lineman_before_gp')} net={linemanNet} />
-        </div>
-      </div>
-
-      {/* ขนม + แก้วฟรี */}
-      <div style={card}>
-        <h2 style={h2}>ขนม & แก้วฟรี</h2>
-        <div style={grid}>
-          <Field label="ขนม (ชิ้น)" value={f.pastry_pieces} onChange={set('pastry_pieces')} />
-          <Field label="รายได้ขนม (฿)" value={f.pastry_revenue} onChange={set('pastry_revenue')} />
-          <Field label="แก้วฟรี (แก้ว)" value={f.free_cups} onChange={set('free_cups')} />
-          <Field label="ต้นทุน/แก้วฟรี (฿)" value={f.coffee_price} onChange={set('coffee_price')} />
-        </div>
-        <div style={{ fontSize: 'var(--fs-sm)', color: 'var(--muted)', marginTop: 8 }}>
-          ต้นทุนแก้วฟรีรวม: <strong>{fmt(freeCupCost)} ฿</strong>
-        </div>
+        <h2 style={h2}>จำนวนตามใบ POS</h2>
+        <SlipRow label="จำนวนแก้วรวม" unit="แก้ว" value={f.total_cups} onChange={set('total_cups')} />
+        <SlipRow label="ขนม (BAKERY)" unit="ชิ้น" value={f.pastry_pieces} onChange={set('pastry_pieces')} />
+        <SlipRow label="รายได้ขนม" unit="บาท" value={f.pastry_revenue} onChange={set('pastry_revenue')} />
+        <SlipRow label="แก้วฟรี (6free1)" unit="แก้ว" value={f.free_cups} onChange={set('free_cups')} />
+        <SlipRow label="ต้นทุนต่อแก้วฟรี" unit="บาท" value={f.coffee_price} onChange={set('coffee_price')} />
+        <SlipTotal label="ต้นทุนแก้วฟรีรวม" value={freeCupCost} />
 
         {Number(f.free_cups) > 0 && (
           <div style={{ marginTop: 12, paddingTop: 12, borderTop: '1px dashed var(--border)' }}>
@@ -244,12 +229,12 @@ export default function SalesForm({
       )}
 
       {/* สรุป */}
-      <div style={{ ...card, background: '#f5ede3' }}>
+      <div style={{ ...card, background: 'var(--color-tint)' }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: 10 }}>
           <div>
             <div style={{ fontSize: 'var(--fs-sm)', color: 'var(--muted)' }}>รายรับสุทธิ (หัก GP แล้ว)</div>
-            <div style={{ fontSize: 28, fontWeight: 700, color: 'var(--coffee)' }}>{fmt(netRevenue)} ฿</div>
-            <div style={{ fontSize: 'var(--fs-xs)', color: 'var(--muted)' }}>= K-Shop + เงินสด + Delivery(หลัง GP)</div>
+            <div style={{ fontSize: 28, fontWeight: 600, fontVariantNumeric: 'tabular-nums' }}>{fmt(netRevenue)} บาท</div>
+            <div style={{ fontSize: 'var(--fs-xs)', color: 'var(--muted)' }}>เงินสด + เงินโอน + เดลิเวอรีหลังหัก GP</div>
           </div>
           <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
             {existing && canDelete && (
@@ -268,7 +253,7 @@ export default function SalesForm({
       </fieldset>
 
       {msg && (
-        <div style={{ marginTop: 14, color: msg.type === 'ok' ? '#1e7e34' : '#c0392b', fontSize: 'var(--fs-md)' }}>
+        <div style={{ marginTop: 14, color: msg.type === 'ok' ? 'var(--color-success)' : 'var(--color-danger)', fontSize: 'var(--fs-md)' }}>
           {msg.text}
         </div>
       )}
@@ -276,28 +261,20 @@ export default function SalesForm({
   );
 }
 
-function Field({ label, value, onChange }) {
+function SlipRow({ label, unit, value, onChange, net }) {
+  const id = useId();
   return (
-    <div>
-      <label style={lbl}>{label}</label>
-      <NumberInput value={value} onChange={onChange} placeholder="0" style={inp} />
+    <div className="slip-row">
+      <label htmlFor={id}>{label}
+        <small>{net != null && Number(value) > 0 ? `หลังหัก GP ${Number(net).toLocaleString('th-TH', { minimumFractionDigits: 2 })} บาท` : unit}</small>
+      </label>
+      <NumberInput id={id} className="input" value={value} onChange={onChange} placeholder="0" />
     </div>
   );
 }
 
-function FieldNet({ label, value, onChange, net }) {
-  const raw = Number(value) || 0;
-  return (
-    <div>
-      <label style={lbl}>{label}</label>
-      <NumberInput value={value} onChange={onChange} placeholder="0" style={inp} />
-      {raw > 0 && (
-        <div style={{ fontSize: 'var(--fs-xs)', color: 'var(--success, #1e7e34)', marginTop: 3 }}>
-          หลังหัก GP: {Number(net).toLocaleString('th-TH', { minimumFractionDigits: 2 })} ฿
-        </div>
-      )}
-    </div>
-  );
+function SlipTotal({ label, value }) {
+  return <div className="slip-row total"><span>{label}</span><output>{fmt(value)}</output></div>;
 }
 
 const card = {
@@ -308,8 +285,7 @@ const card = {
   marginBottom: 12,
 };
 const h2 = { marginTop: 0, marginBottom: 12, fontSize: 'var(--fs-lg)' };
-const grid = { display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: 12 };
 const lbl = { display: 'block', fontSize: 'var(--fs-sm)', color: 'var(--muted)', marginBottom: 4 };
 const inp = { width: '100%', padding: '10px 12px', border: '1px solid var(--border)', borderRadius: 'var(--radius-md)', fontSize: 'var(--fs-md)' };
-const btn = { border: 0, borderRadius: 'var(--radius-md)', padding: '12px 22px', fontSize: 'var(--fs-lg)', fontWeight: 700, background: 'var(--coffee)', color: '#fff', cursor: 'pointer', alignSelf: 'center' };
-const btnDelete = { border: 0, borderRadius: 'var(--radius-md)', padding: '12px 16px', fontSize: 'var(--fs-md)', fontWeight: 600, background: '#fff0f0', color: 'var(--danger)', cursor: 'pointer' };
+const btn = { border: 0, borderRadius: 'var(--radius-md)', padding: '12px 22px', fontSize: 'var(--fs-lg)', fontWeight: 700, background: 'var(--coffee)', color: 'var(--color-on-primary)', cursor: 'pointer', alignSelf: 'center' };
+const btnDelete = { border: 0, borderRadius: 'var(--radius-md)', padding: '12px 16px', fontSize: 'var(--fs-md)', fontWeight: 600, background: 'var(--color-danger-bg)', color: 'var(--danger)', cursor: 'pointer' };

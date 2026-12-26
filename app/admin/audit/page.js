@@ -80,7 +80,7 @@ export default async function AuditPage({ searchParams }) {
 
   return (
     <AppShell role={role} name={name} isAdmin={isAdmin} allowed={allowed}>
-      <PageHeader icon="ti-history" title="ประวัติการใช้งาน (Audit Log)">
+      <PageHeader title="ประวัติการใช้งาน (Audit Log)">
         <Link className="link-btn" href="/admin">← กลับหน้าผู้ใช้</Link>
       </PageHeader>
 

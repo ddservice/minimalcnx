@@ -3,6 +3,7 @@ import { redirect } from 'next/navigation';
 import { requirePage } from '../../../lib/session';
 import AppShell from '../../../components/app-shell';
 import PageHeader from '../../../components/page-header';
+import { RFM_LABEL } from '../../../lib/rfm';
 import Kpi from '../../../components/kpi';
 import DataTable from '../../../components/data-table';
 import { getLoyaltyAnalyticsAction } from '../actions';
@@ -72,7 +73,7 @@ export default async function LoyaltyAnalyticsPage() {
   });
   const staffRows = Object.values(staffMap).sort((a, b) => b.issued - a.issued);
 
-  // 4. กลุ่มลูกค้า CDP (RFM Segments Breakdown)
+  // 4. กลุ่มลูกค้า (RFM Segments Breakdown)
   // นับมาจาก DB แล้ว (RFM คำนวณสดจากวันที่มาล่าสุด ไม่ใช่คอลัมน์ที่ค้าง)
   const rfmCounts = { Champions: 0, Loyal: 0, Potential: 0, 'At-Risk': 0, Lost: 0, New: 0 };
   Object.entries(stats.segments || {}).forEach(([seg, cnt]) => {
@@ -81,7 +82,7 @@ export default async function LoyaltyAnalyticsPage() {
 
   return (
     <AppShell role={role} name={name} isAdmin={isAdmin} allowed={allowed}>
-      <PageHeader icon="ti-chart-bar" title="แดชบอร์ดวิเคราะห์สถิติแต้ม & CDP">
+      <PageHeader title="สถิติสะสมแต้ม">
         <Link href="/loyalty" className="btn btn-secondary" style={{ display: 'inline-flex', alignItems: 'center', gap: 6, textDecoration: 'none' }}>
           <Icon name="ti-arrow-left" /> กลับหน้าสะสมแต้ม
         </Link>
@@ -91,23 +92,23 @@ export default async function LoyaltyAnalyticsPage() {
       </PageHeader>
 
       <p className="muted" style={{ fontSize: 'var(--fs-base)', margin: '0 0 12px' }}>
-        สถิติธุรกรรมแสดงย้อนหลัง 90 วัน (เพื่อความเร็ว) · สมาชิก/RFM เป็นข้อมูลปัจจุบันทั้งระบบ
+        สถิติธุรกรรมแสดงย้อนหลัง 90 วัน (เพื่อความเร็ว) · จำนวนสมาชิกและกลุ่มลูกค้าเป็นข้อมูลปัจจุบัน
         {!stats.live && ' · ยังไม่ได้รัน sql/harden_loyalty_integrity.sql — กำลังนับฝั่งแอปแทน'}
       </p>
 
       {/* KPI Tiles */}
       <div className="kpis">
-        <Kpi icon="ti-gift" label="แต้มที่แจก (90 วัน)" value={totalIssued.toLocaleString()} sub="แต้ม" cls="green" />
-        <Kpi icon="ti-trophy" label="แต้มที่แลก (90 วัน)" value={totalRedeemed.toLocaleString()} sub="แต้ม" cls="blue" />
-        <Kpi icon="ti-users" label="สมาชิกทั้งหมด" value={activeCustomers.toLocaleString()} sub="คน" plain />
-        <Kpi icon="ti-wallet" label="แต้มคงค้างทั้งระบบ" value={stats.pointsOutstanding.toLocaleString()} sub="แต้มที่ลูกค้ายังไม่ได้ใช้" cls="blue" />
-        <Kpi icon="ti-alert-triangle" label="การแจ้งเตือนสุ่มเสี่ยง (Anti-Fraud)" value={fraudAlertsCount.toLocaleString()} sub="ครั้ง" cls={fraudAlertsCount > 0 ? 'red' : 'green'} />
+        <Kpi label="แต้มที่แจก (90 วัน)" value={totalIssued.toLocaleString()} sub="แต้ม" />
+        <Kpi label="แต้มที่แลก (90 วัน)" value={totalRedeemed.toLocaleString()} sub="แต้ม" />
+        <Kpi label="สมาชิกทั้งหมด" value={activeCustomers.toLocaleString()} sub="คน" />
+        <Kpi label="แต้มคงค้างทั้งระบบ" value={stats.pointsOutstanding.toLocaleString()} sub="แต้มที่ลูกค้ายังไม่ได้ใช้" />
+        <Kpi label="รายการที่ควรตรวจสอบ" value={fraudAlertsCount.toLocaleString()} sub="ครั้ง" tone={fraudAlertsCount > 0 ? 'bad' : undefined} />
       </div>
 
       {/* กราฟแจก vs แลกแต้มแยกตามสาขา */}
       <div className="card">
         <div className="card-head">
-          <Icon name="ti-chart-bar" /> <h2>สถิติการแจก vs แลกแต้ม แยกตามสาขา</h2>
+          <h2>แต้มที่แจกและแลก แยกตามสาขา</h2>
         </div>
         <div className="card-body">
           <PointDistributionChart branchMetrics={branchMetrics} />
@@ -117,7 +118,7 @@ export default async function LoyaltyAnalyticsPage() {
       {/* รายงานสาขา — ทั้งหมด vs เดือนนี้ */}
       <div className="card">
         <div className="card-head">
-          <Icon name="ti-building-store" /> <h2>รายงานสาขา (ทั้งหมด / เดือนนี้)</h2>
+          <h2>รายงานสาขา (ทั้งหมด / เดือนนี้)</h2>
         </div>
         <div className="card-body">
           <DataTable
@@ -126,8 +127,8 @@ export default async function LoyaltyAnalyticsPage() {
             emptyText="ยังไม่มีข้อมูลสาขา"
             columns={[
               { key: 'name', label: 'สาขา', render: (r) => <span><strong>{r.code}</strong> {r.name}</span> },
-              { key: 'issued', label: 'แจกทั้งหมด', align: 'right', render: (r) => <strong style={{ color: '#16a34a' }}>+{r.issued.toLocaleString()}</strong> },
-              { key: 'redeemed', label: 'แลกทั้งหมด', align: 'right', render: (r) => <strong style={{ color: '#ea580c' }}>-{r.redeemed.toLocaleString()}</strong> },
+              { key: 'issued', label: 'แจกทั้งหมด', align: 'right', render: (r) => <strong>+{r.issued.toLocaleString()}</strong> },
+              { key: 'redeemed', label: 'แลกทั้งหมด', align: 'right', render: (r) => <strong>-{r.redeemed.toLocaleString()}</strong> },
               { key: 'monthIssued', label: 'แจกเดือนนี้', align: 'right', render: (r) => `+${r.monthIssued.toLocaleString()}` },
               { key: 'monthRedeemed', label: 'แลกเดือนนี้', align: 'right', render: (r) => `-${r.monthRedeemed.toLocaleString()}` },
             ]}
@@ -138,7 +139,7 @@ export default async function LoyaltyAnalyticsPage() {
       {/* แลกข้ามสาขา */}
       <div className="card">
         <div className="card-head">
-          <Icon name="ti-arrows-exchange" /> <h2>การแลกรางวัลที่อาจข้ามสาขา (ล่าสุด)</h2>
+          <h2>การแลกรางวัลที่อาจข้ามสาขา (ล่าสุด)</h2>
         </div>
         <div className="card-body">
           <p className="muted" style={{ fontSize: 'var(--fs-base)', marginTop: 0 }}>
@@ -160,19 +161,19 @@ export default async function LoyaltyAnalyticsPage() {
         </div>
       </div>
 
-      {/* กลุ่มพฤติกรรมลูกค้า (CDP / RFM Segmentation) */}
+      {/* กลุ่มลูกค้า (RFM — lib/rfm.js) */}
       <div className="card">
         <div className="card-head">
-          <Icon name="ti-user-check" /> <h2>การแบ่งกลุ่มลูกค้าตามพฤติกรรม (AI CDP / RFM Segments)</h2>
+          <h2>กลุ่มลูกค้าตามการมาใช้บริการ</h2>
         </div>
         <div className="card-body">
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(140px, 1fr))', gap: 12 }}>
-            <RfmTile label="Champions (ลูกค้าประจำชื่นชอบมาก)" count={rfmCounts.Champions} color="#16a34a" />
-            <RfmTile label="Loyal (ลูกค้ามาสม่ำเสมอ)" count={rfmCounts.Loyal} color="#2563eb" />
-            <RfmTile label="Potential (มีโอกาสเป็นลูกค้าประจำ)" count={rfmCounts.Potential} color="#d97706" />
-            <RfmTile label="At-Risk (เริ่มห่างหาย >30 วัน)" count={rfmCounts['At-Risk']} color="#dc2626" />
-            <RfmTile label="Lost (ขาดยาว >60 วัน)" count={rfmCounts.Lost} color="#6b7280" />
-            <RfmTile label="New (สมาชิกใหม่)" count={rfmCounts.New} color="#8b5cf6" />
+          <div className="kpis" style={{ marginBottom: 0 }}>
+            <RfmTile label={RFM_LABEL.Champions} count={rfmCounts.Champions} />
+            <RfmTile label={RFM_LABEL.Loyal} count={rfmCounts.Loyal} />
+            <RfmTile label={RFM_LABEL.Potential} count={rfmCounts.Potential} />
+            <RfmTile label={RFM_LABEL['At-Risk']} count={rfmCounts['At-Risk']} />
+            <RfmTile label={RFM_LABEL.Lost} count={rfmCounts.Lost} />
+            <RfmTile label={RFM_LABEL.New} count={rfmCounts.New} />
           </div>
         </div>
       </div>
@@ -180,7 +181,7 @@ export default async function LoyaltyAnalyticsPage() {
       {/* รายงานผลงานพนักงาน (Staff Performance & Fraud Audit) */}
       <div className="card">
         <div className="card-head">
-          <Icon name="ti-user-star" /> <h2>รายงานการออกแต้มแยกตามบาริสต้า/พนักงาน (Staff Performance)</h2>
+          <h2>การออกแต้มแยกตามพนักงาน</h2>
         </div>
         <div className="card-body">
           <DataTable
@@ -190,8 +191,8 @@ export default async function LoyaltyAnalyticsPage() {
             columns={[
               { key: 'name', label: 'พนักงาน / บาริสต้า' },
               { key: 'txCount', label: 'จำนวนรายการทำ', align: 'right', render: (r) => `${r.txCount} รายการ` },
-              { key: 'issued', label: 'แต้มที่แจก (+Earned)', align: 'right', render: (r) => <strong style={{ color: '#16a34a' }}>+{r.issued.toLocaleString()}</strong> },
-              { key: 'redeemed', label: 'แต้มที่แลก (-Redeemed)', align: 'right', render: (r) => <strong style={{ color: '#ea580c' }}>-{r.redeemed.toLocaleString()}</strong> },
+              { key: 'issued', label: 'แต้มที่แจก', align: 'right', render: (r) => <strong>+{r.issued.toLocaleString()}</strong> },
+              { key: 'redeemed', label: 'แต้มที่แลก', align: 'right', render: (r) => <strong>-{r.redeemed.toLocaleString()}</strong> },
             ]}
           />
         </div>
@@ -200,23 +201,23 @@ export default async function LoyaltyAnalyticsPage() {
       {/* บันทึก Audit Log ป้องกันทุจริตล่าสุด */}
       <div className="card">
         <div className="card-head">
-          <Icon name="ti-shield-alert" /> <h2>บันทึกตรวจสอบย้อนหลังล่าสุด (Anti-Fraud Audit Logs)</h2>
+          <h2>บันทึกการตรวจสอบล่าสุด</h2>
         </div>
         <div className="card-body">
           <DataTable
             rows={auditLogs}
             rowKey={(r) => r.id}
-            emptyText="ยังไม่มีรายการบันทึก Audit"
+            emptyText="ยังไม่มีรายการ"
             columns={[
               { key: 'created_at', label: 'เวลา', render: (r) => new Date(r.created_at).toLocaleString('th-TH') },
               {
                 key: 'action_type',
-                label: 'ประเภทแอ็กชัน',
+                label: 'ประเภท',
                 render: (r) => (
                   <span
                     style={{
                       fontWeight: 700,
-                      color: r.action_type.startsWith('FRAUD_ALERT') ? '#dc2626' : 'var(--color-primary)',
+                      color: r.action_type.startsWith('FRAUD_ALERT') ? 'var(--color-danger)' : 'var(--color-primary)',
                     }}
                   >
                     {r.action_type}
@@ -233,11 +234,6 @@ export default async function LoyaltyAnalyticsPage() {
   );
 }
 
-function RfmTile({ label, count, color }) {
-  return (
-    <div style={{ padding: 12, borderRadius: 'var(--radius-md)', background: 'var(--color-surface-2)', borderLeft: `4px solid ${color}` }}>
-      <div style={{ fontSize: 'var(--fs-xs)', color: 'var(--color-text-muted)' }}>{label}</div>
-      <div style={{ fontSize: 22, fontWeight: 800, color, marginTop: 4 }}>{count || 0} <span style={{ fontSize: 'var(--fs-sm)', fontWeight: 600 }}>คน</span></div>
-    </div>
-  );
+function RfmTile({ label, count }) {
+  return <Kpi label={label} value={(count || 0).toLocaleString('th-TH')} sub="คน" />;
 }

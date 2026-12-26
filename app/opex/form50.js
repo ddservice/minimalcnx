@@ -4,7 +4,7 @@ import Icon from '../../components/icon';
 import { useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import DateField from '../../components/date-field';
-import { stripDigits, digitsOnly } from '../../lib/format';
+import { stripDigits, digitsOnly, thaiMonth } from '../../lib/format';
 import { computeWht, WHT_CONDITIONS } from '../../lib/wht';
 import { form50Html, FORM50_COPIES } from '../../lib/form50-template';
 import { saveForm50Payees } from './actions';
@@ -119,7 +119,7 @@ export default function Form50({ amounts, yearAmounts = {}, payees, bizInfo, mon
     if (pv.taxid.length !== 13) missing.push('เลขผู้เสียภาษี/บัตรประชาชน 13 หลักของผู้รับเงิน');
     if (!pv.addr.trim()) missing.push('ที่อยู่ผู้รับเงิน');
     const noDate = list.filter((m) => !pv.paidDates?.[m.month]).map((m) => m.month);
-    if (noDate.length) missing.push(`วันที่จ่ายเงินจริงของเดือน ${noDate.join(', ')}`);
+    if (noDate.length) missing.push(`วันที่จ่ายเงินจริงของเดือน ${noDate.map((m) => thaiMonth(m)).join(', ')}`);
     if (missing.length) { setMsg({ text: `ยังพิมพ์ 50 ทวิ ${it.label} ไม่ได้ — ขาด: ${missing.join(' · ')}`, type: 'err' }); return; }
 
     const issueDateText = thaiDate(pv.date || todayISO());
@@ -160,7 +160,7 @@ export default function Form50({ amounts, yearAmounts = {}, payees, bizInfo, mon
 
   return (
     <div className="card" style={{ marginTop: 12 }}>
-      <div className="card-head"><Icon name="ti-file-invoice" /><h2>หนังสือรับรองหัก ณ ที่จ่าย (50 ทวิ)</h2></div>
+      <div className="card-head"><h2>หนังสือรับรองหัก ณ ที่จ่าย (50 ทวิ)</h2></div>
       <div className="card-body">
         <p className="muted" style={{ fontSize: 'var(--fs-sm)', marginTop: -4, marginBottom: 14 }}>
           ออกให้ผู้รับเงิน (เจ้าของที่เช่า / ผู้รับเหมา) — ยอดดึงจากที่บันทึกในเดือน {monthLabel} · พิมพ์ครั้งละ 3 ฉบับ (ให้ผู้รับเงินฉบับที่ 1–2 ร้านเก็บฉบับที่ 3)
@@ -188,13 +188,13 @@ export default function Form50({ amounts, yearAmounts = {}, payees, bizInfo, mon
                   {WHT_CONDITIONS.map((c) => <option key={c.value} value={c.value}>ปกติ: ({c.value}) {c.label}</option>)}
                 </select>
                 <select className="input" disabled={!canEdit} value={pv.conds?.[monthLabel] || ''} onChange={(e) => setCond(it.id, monthLabel, e.target.value)} title="ตั้งเฉพาะเดือนนี้ เมื่อจ่ายต่างจากปกติ">
-                  <option value="">เดือน {monthLabel}: ตามปกติ</option>
-                  {WHT_CONDITIONS.map((c) => <option key={c.value} value={c.value}>เดือน {monthLabel}: ({c.value}) {c.label}</option>)}
+                  <option value="">{thaiMonth(monthLabel)}: ตามปกติ</option>
+                  {WHT_CONDITIONS.map((c) => <option key={c.value} value={c.value}>{thaiMonth(monthLabel)}: ({c.value}) {c.label}</option>)}
                 </select>
               </div>
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))', gap: 8, marginTop: 8 }}>
                 <div>
-                  <label style={lbl}>วันที่จ่ายเงินจริง — เดือน {monthLabel} *</label>
+                  <label style={lbl}>วันที่จ่ายเงินจริง {thaiMonth(monthLabel)} *</label>
                   <DateField value={pv.paidDates?.[monthLabel] || ''} onChange={(v) => setPaid(it.id, v)} placeholder="เลือกวันที่จ่าย" />
                 </div>
                 <div>
@@ -214,7 +214,7 @@ export default function Form50({ amounts, yearAmounts = {}, payees, bizInfo, mon
                 <button type="button" className="btn btn-ghost" onClick={() => toggleMulti(it.id)}>
                   <Icon name="ti-calendar-event" /> {multiOf(it.id).open ? 'ซ่อนหลายเดือน' : `พิมพ์หลายเดือน / ทั้งปี ${year}`}
                 </button>
-                <button type="button" className="btn btn-gold" onClick={() => print(it)}><Icon name="ti-printer" /> พิมพ์ 50 ทวิ เดือน {monthLabel}</button>
+                <button type="button" className="btn btn-gold" onClick={() => print(it)}><Icon name="ti-printer" /> พิมพ์ 50 ทวิ {thaiMonth(monthLabel)}</button>
               </div>
 
               {multiOf(it.id).open && (() => {
@@ -238,7 +238,7 @@ export default function Form50({ amounts, yearAmounts = {}, payees, bizInfo, mon
                           <div key={m} style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap', opacity: a > 0 ? 1 : 0.5 }}>
                             <label style={{ display: 'flex', alignItems: 'center', gap: 6, minWidth: 110, fontSize: 'var(--fs-base)', cursor: a > 0 ? 'pointer' : 'default' }}>
                               <input type="checkbox" disabled={a <= 0} checked={!!mu.sel[m] && a > 0} onChange={(e) => setSel({ ...mu.sel, [m]: e.target.checked })} />
-                              {m}
+                              {thaiMonth(m)}
                             </label>
                             <span style={{ flex: '1 1 160px', fontSize: 'var(--fs-sm)', color: 'var(--muted)' }}>
                               {a > 0 ? `เงินได้ ${fmt(w.paid)} · ภาษี ${fmt(w.tax)} ฿` : 'ยังไม่มียอดที่บันทึก'}

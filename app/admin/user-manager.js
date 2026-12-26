@@ -21,11 +21,11 @@ const ROLES = [
 ];
 
 const ROLE_COLORS = {
-  admin: '#3d2b1f',
-  'co-admin': '#1a5fa5',
-  manager: '#c8a97e',
-  staff: '#7a7a7a',
-  loyalty_staff: '#16a34a',
+  admin: 'var(--color-primary)',
+  'co-admin': 'var(--color-info)',
+  manager: 'var(--color-accent-hover)',
+  staff: 'var(--color-text-muted)',
+  loyalty_staff: 'var(--color-success)',
 };
 
 export default function UserManager({ initialUsers, myUsername }) {
@@ -102,7 +102,7 @@ export default function UserManager({ initialUsers, myUsername }) {
       </form>
 
       {msg && (
-        <div style={{ margin: '14px 0', color: msg.type === 'ok' ? '#1e7e34' : '#c0392b', fontSize: 'var(--fs-md)' }}>
+        <div style={{ margin: '14px 0', color: msg.type === 'ok' ? 'var(--color-success)' : 'var(--color-danger)', fontSize: 'var(--fs-md)' }}>
           {/* React escape ค่าให้อัตโนมัติ */}
           {msg.text}
         </div>
@@ -140,7 +140,7 @@ function UserCard({ user, isSelf, editing, onEdit, onCancel, onSave, onResetPw, 
       <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap' }}>
         <div>
           <strong style={{ fontSize: 'var(--fs-lg)' }}>{user.username}</strong>{' '}
-          <span style={{ ...chip, background: ROLE_COLORS[user.role] || '#999' }}>{user.role}</span>{' '}
+          <span style={{ ...chip, background: ROLE_COLORS[user.role] || 'var(--color-text-muted)' }}>{user.role}</span>{' '}
           {!isActive && <span style={{ ...chip, background: 'var(--danger)' }}>ปิดใช้งาน</span>}
           {user.full_name && (
             <div style={{ fontSize: 'var(--fs-base)', color: 'var(--muted)', marginTop: 4 }}>{user.full_name}</div>
@@ -189,8 +189,8 @@ const cardStyle = {
 };
 const grid2 = { display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: 10, marginTop: 10 };
 const inp = { padding: '10px 12px', border: '1px solid var(--border)', borderRadius: 'var(--radius-md)', fontSize: 'var(--fs-md)' };
-const chip = { color: '#fff', padding: '3px 11px', borderRadius: 'var(--radius-full)', fontSize: 'var(--fs-xs)' };
+const chip = { color: 'var(--color-on-primary)', padding: '3px 11px', borderRadius: 'var(--radius-full)', fontSize: 'var(--fs-xs)' };
 const btnBase = { border: 0, borderRadius: 'var(--radius-md)', padding: '9px 14px', fontSize: 'var(--fs-base)', cursor: 'pointer', fontWeight: 600 };
-const btnPrimary = { ...btnBase, background: 'var(--coffee)', color: '#fff' };
-const btnGhost = { ...btnBase, background: '#f5ede3', color: 'var(--coffee)' };
-const btnDanger = { ...btnBase, background: '#fff0f0', color: 'var(--danger)' };
+const btnPrimary = { ...btnBase, background: 'var(--coffee)', color: 'var(--color-on-primary)' };
+const btnGhost = { ...btnBase, background: 'var(--color-tint)', color: 'var(--coffee)' };
+const btnDanger = { ...btnBase, background: 'var(--color-danger-bg)', color: 'var(--danger)' };

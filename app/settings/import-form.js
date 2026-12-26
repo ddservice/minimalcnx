@@ -9,7 +9,7 @@ export default function ImportForm() {
 
   return (
     <form action={action} className="card">
-      <div className="card-head"><Icon name="ti-file-import" /><h2>นำเข้าข้อมูลจาก Excel</h2></div>
+      <div className="card-head"><h2>นำเข้าข้อมูลจาก Excel</h2></div>
       <div className="card-body">
         <div className="field" style={{ marginBottom: 12 }}>
           <label>ชนิดข้อมูล</label>

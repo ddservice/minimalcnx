@@ -1,7 +1,8 @@
-import { fmtMoney } from '../../lib/format';
+import { fmtMoney, thaiMonth } from '../../lib/format';
 import { computeEffectiveOpex } from '../../lib/opex';
 import { EXPENSE_CATEGORIES } from '../../lib/expense-categories';
 import { APP_NAME } from '../../lib/brand';
+import { PRINT_THEME } from '../../lib/print-theme';
 
 const esc = (s) =>
   String(s || '')
@@ -81,8 +82,9 @@ export function printMonthlyReport({
 <html lang="th">
 <head>
   <meta charset="utf-8">
-  <title>รายงานสรุปรายรับ-รายจ่าย ประจำเดือน ${esc(monthLabel)} - ${esc(bizName)}</title>
+  <title>รายงานสรุปรายรับ-รายจ่าย ประจำเดือน ${esc(thaiMonth(monthLabel))} - ${esc(bizName)}</title>
   <style>
+    ${PRINT_THEME}
     @page {
       size: A4 portrait;
       margin: 12mm 14mm 14mm 14mm;
@@ -94,8 +96,8 @@ export function printMonthlyReport({
     }
     body {
       font-family: Sarabun, 'Sarabun PS', 'TH Sarabun New', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-      color: #1a1a1a;
-      background: #fff;
+      color: var(--p-ink);
+      background: var(--p-paper);
       margin: 0;
       padding: 0;
       font-size: 12px;
@@ -103,33 +105,33 @@ export function printMonthlyReport({
     }
     .header-table {
       width: 100%;
-      border-bottom: 2px solid #2d241e;
+      border-bottom: 2px solid var(--p-ink);
       padding-bottom: 8px;
       margin-bottom: 12px;
     }
     .biz-name {
       font-size: 18px;
       font-weight: 700;
-      color: #2d241e;
+      color: var(--p-ink);
       letter-spacing: 0.02em;
     }
     .doc-title {
       font-size: 15px;
       font-weight: 700;
-      color: #2d241e;
+      color: var(--p-ink);
       text-align: right;
     }
     .doc-subtitle {
       font-size: 12px;
       font-weight: 600;
-      color: #555;
+      color: var(--p-ink-2);
       text-align: right;
     }
     .meta-bar {
       display: flex;
       justify-content: space-between;
-      background: #f8f6f3;
-      border: 1px solid #e5dfd8;
+      background: var(--p-fill);
+      border: 1px solid var(--p-line);
       border-radius: 4px;
       padding: 6px 10px;
       margin-bottom: 14px;
@@ -138,10 +140,10 @@ export function printMonthlyReport({
     h3 {
       font-size: 13px;
       font-weight: 700;
-      color: #2d241e;
+      color: var(--p-ink);
       margin: 14px 0 6px 0;
       padding-bottom: 3px;
-      border-bottom: 1px solid #ddd;
+      border-bottom: 1px solid var(--p-line);
       display: flex;
       justify-content: space-between;
       align-items: center;
@@ -152,17 +154,17 @@ export function printMonthlyReport({
       margin-bottom: 10px;
     }
     th {
-      background: #eee8e1;
-      color: #2d241e;
+      background: var(--p-fill-2);
+      color: var(--p-ink);
       font-weight: 700;
       text-align: left;
       padding: 5px 6px;
-      border: 1px solid #c8beaf;
+      border: 1px solid var(--p-line-strong);
       font-size: 11px;
     }
     td {
       padding: 4px 6px;
-      border: 1px solid #e0d8ce;
+      border: 1px solid var(--p-line);
       font-size: 10.5px;
       vertical-align: top;
     }
@@ -178,20 +180,20 @@ export function printMonthlyReport({
       font-weight: 700;
     }
     .highlight-row {
-      background: #fbf9f6;
+      background: var(--p-fill);
       font-weight: 700;
     }
     .grand-row {
-      background: #f0eae1;
+      background: var(--p-fill-2);
       font-weight: 700;
       font-size: 11.5px;
-      border-top: 2px solid #2d241e;
+      border-top: 2px solid var(--p-ink);
     }
     .profit-pos {
-      color: #1b6d28;
+      color: var(--p-good);
     }
     .profit-neg {
-      color: #b3261e;
+      color: var(--p-bad);
     }
     .summary-grid {
       display: grid;
@@ -201,10 +203,10 @@ export function printMonthlyReport({
       page-break-inside: avoid;
     }
     .stats-box {
-      border: 1px solid #d5cbbf;
+      border: 1px solid var(--p-line-strong);
       border-radius: 4px;
       padding: 8px 10px;
-      background: #faf8f5;
+      background: var(--p-fill);
     }
     .stats-grid {
       display: grid;
@@ -214,19 +216,19 @@ export function printMonthlyReport({
       text-align: center;
     }
     .stats-item {
-      background: #fff;
-      border: 1px solid #e8e2d9;
+      background: var(--p-paper);
+      border: 1px solid var(--p-line);
       border-radius: 4px;
       padding: 5px;
     }
     .stats-label {
       font-size: 10px;
-      color: #666;
+      color: var(--p-muted);
     }
     .stats-val {
       font-size: 12px;
       font-weight: 700;
-      color: #2d241e;
+      color: var(--p-ink);
       margin-top: 2px;
     }
     .signatures {
@@ -237,15 +239,15 @@ export function printMonthlyReport({
       page-break-inside: avoid;
     }
     .sign-box {
-      border: 1px dashed #aaa;
+      border: 1px dashed var(--p-line-strong);
       border-radius: 4px;
       padding: 12px;
       text-align: center;
-      background: #fafafa;
+      background: var(--p-fill);
     }
     .sign-line {
       margin-top: 35px;
-      border-bottom: 1px dotted #555;
+      border-bottom: 1px dotted var(--p-ink-2);
       width: 70%;
       margin-left: auto;
       margin-right: auto;
@@ -258,14 +260,14 @@ export function printMonthlyReport({
     .sign-date {
       margin-top: 4px;
       font-size: 10px;
-      color: #666;
+      color: var(--p-muted);
     }
     .footer-note {
       margin-top: 14px;
       font-size: 9.5px;
-      color: #777;
+      color: var(--p-muted);
       text-align: center;
-      border-top: 1px solid #eee;
+      border-top: 1px solid var(--p-line);
       padding-top: 6px;
     }
     @media print {
@@ -281,13 +283,13 @@ export function printMonthlyReport({
     <tr>
       <td style="border:0; padding:0; width: 60%;">
         <div class="biz-name">${esc(bizName)}</div>
-        <div style="font-size: 11px; color: #444; margin-top: 2px;">${esc(bizTaxId)}</div>
-        <div style="font-size: 10.5px; color: #666;">${esc(contactLine)}</div>
+        <div style="font-size: 11px; color: var(--p-ink-2); margin-top: 2px;">${esc(bizTaxId)}</div>
+        <div style="font-size: 10.5px; color: var(--p-muted);">${esc(contactLine)}</div>
       </td>
       <td style="border:0; padding:0; text-align: right; width: 40%; vertical-align: top;">
         <div class="doc-title">รายงานสรุปรายรับ-รายจ่าย</div>
-        <div class="doc-subtitle">ประจำงวดเดือน: <b>${esc(monthLabel)}</b></div>
-        <div style="font-size: 10px; color: #666; margin-top: 2px;">(เอกสารประกอบการลงบัญชีและภาษี)</div>
+        <div class="doc-subtitle">ประจำงวดเดือน: <b>${esc(thaiMonth(monthLabel))}</b></div>
+        <div style="font-size: 10px; color: var(--p-muted); margin-top: 2px;">(เอกสารประกอบการลงบัญชีและภาษี)</div>
       </td>
     </tr>
   </table>
@@ -297,7 +299,7 @@ export function printMonthlyReport({
     <div><strong>วันที่และเวลาพิมพ์เอกสาร:</strong> ${esc(printDateStr)}</div>
   </div>
 
-  ${gaps.length ? `<div style="border:1px solid #333; padding:6px 10px; margin-bottom:10px;"><b>ข้อมูลยังไม่ครบ ตัวเลขกำไรเป็นเบื้องต้น:</b> ${esc(gaps.join(' · '))}</div>` : ''}
+  ${gaps.length ? `<div style="border:1px solid var(--p-ink); padding:6px 10px; margin-bottom:10px;"><b>ข้อมูลยังไม่ครบ ตัวเลขกำไรเป็นเบื้องต้น:</b> ${esc(gaps.join(' · '))}</div>` : ''}
 
   <!-- สรุปภาพรวมทางการเงิน -->
   <div class="summary-grid">
@@ -332,7 +334,7 @@ export function printMonthlyReport({
           <td>รวมรายจ่ายทั้งสิ้น (Total Expenses)</td>
           <td class="num">${fmtMoney(totalExp)}</td>
         </tr>
-        <tr class="grand-row" style="background: #e8ded2;">
+        <tr class="grand-row" style="background: var(--p-fill-2);">
           <td>กำไรสุทธิก่อนภาษี (Net Operating Profit)</td>
           <td class="num bold ${netProfit >= 0 ? 'profit-pos' : 'profit-neg'}">${fmtMoney(netProfit)} ฿</td>
         </tr>
@@ -390,7 +392,7 @@ export function printMonthlyReport({
 
   <!-- สถิติการขาย -->
   <div class="stats-box" style="margin-bottom: 14px;">
-    <div style="font-size: 11px; font-weight: 700; color: #2d241e;">4. สถิติการขายและการให้บริการ (Sales Statistics)</div>
+    <div style="font-size: 11px; font-weight: 700; color: var(--p-ink);">4. สถิติการขายและการให้บริการ (Sales Statistics)</div>
     <div class="stats-grid">
       <div class="stats-item">
         <div class="stats-label">จำนวนวันที่เปิดบันทึกยอด</div>
@@ -414,7 +416,7 @@ export function printMonthlyReport({
   <!-- รายการรายจ่ายทั้งเดือน -->
   <h3>
     <span>5. บัญชีรายการรายจ่ายทั้งเดือน (Itemized Monthly Expense Ledger)</span>
-    <span style="font-size: 10.5px; font-weight: 400; color: #666;">(รวม ${regularItems.length} รายการ)</span>
+    <span style="font-size: 10.5px; font-weight: 400; color: var(--p-muted);">(รวม ${regularItems.length} รายการ)</span>
   </h3>
   <table>
     <thead>
@@ -433,11 +435,11 @@ export function printMonthlyReport({
     <tbody>
       ${
         regularItems.length === 0
-          ? `<tr><td colspan="9" class="center" style="padding: 16px; color: #888;">ไม่มีรายการรายจ่ายในงวดเดือนนี้</td></tr>`
+          ? `<tr><td colspan="9" class="center" style="padding: 16px; color: var(--p-muted);">ไม่มีรายการรายจ่ายในงวดเดือนนี้</td></tr>`
           : regularItems
               .map(
                 (r, idx) => `<tr>
-              <td class="center" style="color: #666;">${idx + 1}</td>
+              <td class="center" style="color: var(--p-muted);">${idx + 1}</td>
               <td>${esc(r.date)}</td>
               <td>${esc(catLabel[r.category] || r.category)}</td>
               <td><b>${esc(r.item_name)}</b></td>
@@ -464,13 +466,13 @@ export function printMonthlyReport({
   <!-- ส่วนลงนามรับรองเอกสาร -->
   <div class="signatures">
     <div class="sign-box">
-      <div style="font-size: 11px; font-weight: 700; color: #333;">ผู้จัดทำ / ผู้พิมพ์รายงาน (Prepared By)</div>
+      <div style="font-size: 11px; font-weight: 700; color: var(--p-ink);">ผู้จัดทำ / ผู้พิมพ์รายงาน (Prepared By)</div>
       <div class="sign-line"></div>
       <div class="sign-caption">(${esc(printedBy || 'ผู้จัดทำรายงาน')})</div>
       <div class="sign-date">วันที่ ........ / ........ / ................</div>
     </div>
     <div class="sign-box">
-      <div style="font-size: 11px; font-weight: 700; color: #333;">ผู้ตรวจสอบ / กรรมการผู้มีอำนาจลงนาม (Approved By)</div>
+      <div style="font-size: 11px; font-weight: 700; color: var(--p-ink);">ผู้ตรวจสอบ / กรรมการผู้มีอำนาจลงนาม (Approved By)</div>
       <div class="sign-line"></div>
       <div class="sign-caption">(....................................................................)</div>
       <div class="sign-date">วันที่ ........ / ........ / ................</div>

@@ -146,7 +146,7 @@ export default function DocumentsClient({ docs, today }) {
       )}
 
       <form onSubmit={onSubmit} className="card">
-        <div className="card-head"><Icon name="ti-upload" /><h2>{editingId ? 'แก้ไขข้อมูลเอกสาร' : 'เก็บเอกสารใหม่'}</h2></div>
+        <div className="card-head"><h2>{editingId ? 'แก้ไขข้อมูลเอกสาร' : 'เก็บเอกสารใหม่'}</h2></div>
         <div className="card-body">
           <div style={grid}>
             <div>
@@ -193,7 +193,7 @@ export default function DocumentsClient({ docs, today }) {
       </form>
 
       <div className="card">
-        <div className="card-head"><Icon name="ti-file-invoice" /><h2>เอกสารที่เก็บไว้ ({shown.length})</h2></div>
+        <div className="card-head"><h2>เอกสารที่เก็บไว้ ({shown.length})</h2></div>
         <div className="card-body">
           <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginBottom: 14 }}>
             <button type="button" className={`btn ${!filter ? 'btn-coffee' : 'btn-ghost'}`} style={pill} onClick={() => setFilter('')}>ทั้งหมด</button>

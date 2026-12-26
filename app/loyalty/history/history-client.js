@@ -69,7 +69,7 @@ export default function HistoryClient({
     <div style={{ display: 'grid', gap: 16 }}>
       <div className="card">
         <div className="card-head">
-          <Icon name="ti-filter" /> <h2>กรองธุรกรรม</h2>
+          <h2>กรองธุรกรรม</h2>
         </div>
         <div className="card-body">
           <form
@@ -126,7 +126,7 @@ export default function HistoryClient({
             </button>
           </form>
           {msg && (
-            <div style={{ marginTop: 12, color: msg.type === 'ok' ? '#1e7e34' : '#c0392b', fontSize: 'var(--fs-md)' }}>
+            <div style={{ marginTop: 12, color: msg.type === 'ok' ? 'var(--color-success)' : 'var(--color-danger)', fontSize: 'var(--fs-md)' }}>
               {msg.text}
             </div>
           )}
@@ -135,7 +135,7 @@ export default function HistoryClient({
 
       <div className="card">
         <div className="card-head">
-          <Icon name="ti-list" /> <h2>รายการ ({rows.length})</h2>
+          <h2>รายการ ({rows.length})</h2>
         </div>
         <div className="card-body">
           <DataTable
@@ -158,7 +158,7 @@ export default function HistoryClient({
                 label: 'แต้ม',
                 align: 'right',
                 render: (r) => (
-                  <strong style={{ color: r.points >= 0 ? '#16a34a' : '#ea580c' }}>
+                  <strong style={{ color: r.points >= 0 ? 'var(--color-success)' : 'var(--color-warning)' }}>
                     {r.points > 0 ? '+' : ''}{r.points}
                   </strong>
                 ),

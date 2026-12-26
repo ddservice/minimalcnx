@@ -11,7 +11,8 @@ import { readBusinessConfig } from '../../lib/config-store';
 
 import { redirect } from 'next/navigation';
 import { bangkokToday, canEditExistingSales } from '../../lib/sales-policy';
-import { needsTodayReminder, shortDate } from '../../lib/data-quality';
+import { needsTodayReminder } from '../../lib/data-quality';
+import { thaiDate } from '../../lib/format';
 import DataAlert from '../../components/data-alert';
 
 export default async function SalesPage({ searchParams }) {
@@ -37,13 +38,14 @@ export default async function SalesPage({ searchParams }) {
 
   return (
     <AppShell role={role} name={name} isAdmin={isAdmin} allowed={allowed}>
-      <PageHeader icon="ti-cash" title="บันทึกยอดขายรายวัน" />
-      {canManage && caps['/reports'].view && <Link className="recon-button" href="/sales/settlements">กระทบยอดเงินรับจากแพลตฟอร์ม</Link>}
+      <PageHeader title="บันทึกยอดขายรายวัน">
+        {canManage && caps['/reports'].view && <Link className="link-btn" href="/sales/settlements">กระทบยอดเงินรับจากแพลตฟอร์ม</Link>}
+      </PageHeader>
       {missing.length > 0 && (
         <DataAlert title={`ยังไม่ได้กรอกยอดขาย ${missing.length} วัน`}>
           {role === 'staff'
-            ? <p>วันที่ {missing.map(shortDate).join(', ')} · กรอกย้อนหลังเองไม่ได้ ส่งใบ POS ให้ผู้จัดการกรอก</p>
-            : <div className="data-alert-actions">{missing.map((d) => <Link key={d} className="link-btn" href={`/sales?date=${d}`}>{shortDate(d)}</Link>)}</div>}
+            ? <p>วันที่ {missing.map((d) => thaiDate(d, false)).join(', ')} · กรอกย้อนหลังเองไม่ได้ ส่งใบ POS ให้ผู้จัดการกรอก</p>
+            : <div className="data-alert-actions">{missing.map((d) => <Link key={d} className="link-btn" href={`/sales?date=${d}`}>{thaiDate(d, false)}</Link>)}</div>}
         </DataAlert>
       )}
       {date === today && needsTodayReminder(!!existing) && <DataAlert title="ปิดร้านแล้ว แต่วันนี้ยังไม่ได้กรอกยอดขาย" />}

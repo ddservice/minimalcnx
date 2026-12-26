@@ -42,7 +42,7 @@ const stepBadge = {
   height: 28,
   borderRadius: 'var(--radius-full)',
   background: 'var(--color-primary)',
-  color: '#fff',
+  color: 'var(--color-on-primary)',
   display: 'inline-flex',
   alignItems: 'center',
   justifyContent: 'center',
@@ -124,9 +124,9 @@ export default function LoyaltyAdmin({ branches = [], staffProfiles = [], users 
             borderRadius: 'var(--radius-md)',
             fontSize: 'var(--fs-md)',
             fontWeight: 600,
-            background: msg.type === 'ok' ? '#f0fdf4' : '#fef2f2',
-            color: msg.type === 'ok' ? '#15803d' : '#b91c1c',
-            border: `1px solid ${msg.type === 'ok' ? '#bbf7d0' : '#fecaca'}`,
+            background: msg.type === 'ok' ? 'var(--color-success-bg)' : 'var(--color-danger-bg)',
+            color: msg.type === 'ok' ? 'var(--color-success)' : 'var(--color-danger)',
+            border: `1px solid ${msg.type === 'ok' ? 'var(--color-success-border)' : 'var(--color-danger-border)'}`,
           }}
         >
           <Icon name={msg.type === 'ok' ? 'ti-circle-check' : 'ti-alert-circle'} /> {msg.text}
@@ -197,8 +197,8 @@ export default function LoyaltyAdmin({ branches = [], staffProfiles = [], users 
                       fontWeight: 700,
                       padding: '4px 10px',
                       borderRadius: 'var(--radius-full)',
-                      background: b.is_active ? '#dcfce7' : '#f3f4f6',
-                      color: b.is_active ? '#15803d' : '#6b7280',
+                      background: b.is_active ? 'var(--color-success-bg)' : 'var(--color-surface-2)',
+                      color: b.is_active ? 'var(--color-success)' : 'var(--color-text-muted)',
                     }}
                   >
                     {b.is_active ? 'เปิดใช้' : 'ปิดอยู่'}
@@ -452,7 +452,7 @@ export default function LoyaltyAdmin({ branches = [], staffProfiles = [], users 
                     <button
                       type="button"
                       className="btn btn-secondary"
-                      style={{ fontSize: 'var(--fs-sm)', padding: '6px 12px', color: '#b91c1c' }}
+                      style={{ fontSize: 'var(--fs-sm)', padding: '6px 12px', color: 'var(--color-danger)' }}
                       disabled={isPending}
                       onClick={async () => {
                         if (!confirm(`เลิกผูก "${sp.staff_code}" ออกจากสาขา?`)) return;
@@ -575,7 +575,7 @@ export default function LoyaltyAdmin({ branches = [], staffProfiles = [], users 
                       height: 36,
                       borderRadius: 'var(--radius-md)',
                       background: 'var(--color-primary)',
-                      color: '#fff',
+                      color: 'var(--color-on-primary)',
                       display: 'flex',
                       alignItems: 'center',
                       justifyContent: 'center',

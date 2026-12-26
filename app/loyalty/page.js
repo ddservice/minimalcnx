@@ -32,7 +32,7 @@ export default async function LoyaltyPage() {
 
   return (
     <AppShell role={role} name={name} isAdmin={isAdmin} allowed={allowed}>
-      <PageHeader icon="ti-gift" title="ระบบสะสมแต้ม (Loyalty System)">
+      <PageHeader title="ระบบสะสมแต้ม (Loyalty System)">
         <Link href="/loyalty/history" className="btn btn-secondary" style={{ display: 'inline-flex', alignItems: 'center', gap: 6, textDecoration: 'none' }}>
           <Icon name="ti-history" /> ประวัติธุรกรรม
         </Link>
@@ -43,7 +43,7 @@ export default async function LoyaltyPage() {
         )}
         {canAnalytics && (
           <Link href="/loyalty/analytics" className="btn btn-secondary" style={{ display: 'inline-flex', alignItems: 'center', gap: 6, textDecoration: 'none' }}>
-            <Icon name="ti-chart-bar" /> แดชบอร์ดวิเคราะห์ (CDP)
+            <Icon name="ti-chart-bar" /> สถิติสะสมแต้ม
           </Link>
         )}
       </PageHeader>

@@ -30,7 +30,7 @@ export default async function BakeryPage({ searchParams }) {
   const failed = invoices.error || imported.error || mappings.error || sales.error;
   const overflow = invoices.data?.length > 300 || mappings.data?.length > 1000;
   return <AppShell role={role} name={name} isAdmin={isAdmin} allowed={allowed}>
-    <PageHeader icon="ti-cookie" title="ต้นทุนและกำไรขนม" />
+    <PageHeader title="ต้นทุนและกำไรขนม" />
     {failed || overflow ? <div className="card"><div className="card-body" role="alert">
       {overflow ? 'ข้อมูลเกินขอบเขตชุดทดลอง กรุณาติดต่อผู้ดูแลก่อนคำนวณ' : 'ยังอ่านข้อมูลต้นทุนขนมไม่ได้ กรุณาติดต่อผู้ดูแลเพื่อตรวจการติดตั้งและสิทธิ์ แล้วลองโหลดใหม่'}
     </div></div> : <BakeryClient key={month} month={month} invoices={invoices.data || []} imported={imported.data}

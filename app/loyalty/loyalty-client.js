@@ -8,15 +8,15 @@ import { suggestPointsFromSpend } from '../../lib/loyalty-rewards';
 import { PRIVACY_CONSENT_TEXT } from '../../lib/privacy';
 import AccessBanner from '../../components/access-banner';
 import NumberInput from '../../components/number-input';
-import { customerSegment } from '../../lib/rfm';
+import { customerSegment, RFM_LABEL } from '../../lib/rfm';
 
 const RFM_COLOR = {
-  Champions: '#16a34a',
-  Loyal: '#2563eb',
-  Potential: '#d97706',
-  'At-Risk': '#dc2626',
-  Lost: '#6b7280',
-  New: '#8b5cf6',
+  Champions: 'var(--color-success)',
+  Loyal: 'var(--color-info)',
+  Potential: 'var(--color-warning)',
+  'At-Risk': 'var(--color-danger)',
+  Lost: 'var(--color-text-muted)',
+  New: 'var(--color-accent-hover)',
 };
 
 const RECENT_KEY = 'mm69_loyalty_recent_phones';
@@ -237,9 +237,9 @@ export default function LoyaltyClient({
           style={{
             padding: '12px 14px',
             borderRadius: 'var(--radius-md)',
-            background: '#fef2f2',
-            border: '1px solid #fecaca',
-            color: '#dc2626',
+            background: 'var(--color-danger-bg)',
+            border: '1px solid var(--color-danger-border)',
+            color: 'var(--color-danger)',
             fontWeight: 600,
             fontSize: 'var(--fs-base)',
           }}
@@ -250,7 +250,7 @@ export default function LoyaltyClient({
 
       <div className="card">
         <div className="card-head">
-          <Icon name="ti-search" /> <h2>ค้นหาลูกค้าสะสมแต้ม</h2>
+          <h2>ค้นหาลูกค้าสะสมแต้ม</h2>
           {staffCode && (
             <span className="muted" style={{ marginLeft: 'auto', fontSize: 'var(--fs-sm)' }}>รหัสพนักงาน: {staffCode}</span>
           )}
@@ -307,9 +307,9 @@ export default function LoyaltyClient({
                 borderRadius: 'var(--radius-md)',
                 fontSize: 'var(--fs-base)',
                 fontWeight: 600,
-                background: msg.type === 'ok' ? '#f0fdf4' : '#fef2f2',
-                color: msg.type === 'ok' ? '#16a34a' : '#dc2626',
-                border: `1px solid ${msg.type === 'ok' ? '#bbf7d0' : '#fecaca'}`,
+                background: msg.type === 'ok' ? 'var(--color-success-bg)' : 'var(--color-danger-bg)',
+                color: msg.type === 'ok' ? 'var(--color-success)' : 'var(--color-danger)',
+                border: `1px solid ${msg.type === 'ok' ? 'var(--color-success-border)' : 'var(--color-danger-border)'}`,
               }}
             >
               <Icon name={msg.type === 'ok' ? 'ti-circle-check' : 'ti-alert-circle'} /> {msg.text}
@@ -326,7 +326,7 @@ export default function LoyaltyClient({
       {notFound && canCreate && (
         <div className="card" style={{ borderColor: 'var(--color-primary)' }}>
           <div className="card-head">
-            <Icon name="ti-user-plus" /> <h2>ไม่พบข้อมูล — ลงทะเบียนสมาชิกใหม่</h2>
+            <h2>ไม่พบข้อมูล — ลงทะเบียนสมาชิกใหม่</h2>
           </div>
           <div className="card-body">
             <form onSubmit={handleRegister} style={{ display: 'grid', gap: 12, maxWidth: 400 }}>
@@ -384,7 +384,7 @@ export default function LoyaltyClient({
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: 20 }}>
           <div className="card">
             <div className="card-head">
-              <Icon name="ti-id-badge" /> <h2>ข้อมูลสมาชิก</h2>
+              <h2>ข้อมูลสมาชิก</h2>
               <span
                 style={{
                   marginLeft: 'auto',
@@ -392,11 +392,11 @@ export default function LoyaltyClient({
                   borderRadius: 'var(--radius-full)',
                   fontSize: 'var(--fs-xs)',
                   fontWeight: 700,
-                  color: '#fff',
-                  background: RFM_COLOR[customerSegment(customer)] || '#6b7280',
+                  color: 'var(--color-on-primary)',
+                  background: RFM_COLOR[customerSegment(customer)] || 'var(--color-text-muted)',
                 }}
               >
-                {customerSegment(customer)}
+                {RFM_LABEL[customerSegment(customer)] || customerSegment(customer)}
               </span>
             </div>
             <div className="card-body">
@@ -449,7 +449,7 @@ export default function LoyaltyClient({
           <>
           <div className="card">
             <div className="card-head">
-              <Icon name="ti-plus" /> <h2>สะสมแต้ม</h2>
+              <h2>สะสมแต้ม</h2>
             </div>
             <div className="card-body">
               <form onSubmit={handleIssuePoints} style={{ display: 'grid', gap: 12 }}>
@@ -507,7 +507,7 @@ export default function LoyaltyClient({
 
           <div className="card" style={{ gridColumn: '1 / -1' }}>
             <div className="card-head">
-              <Icon name="ti-trophy" /> <h2>แลกของรางวัล</h2>
+              <h2>แลกของรางวัล</h2>
             </div>
             <div className="card-body">
               {(rewards || []).length === 0 ? (
@@ -539,7 +539,7 @@ export default function LoyaltyClient({
                             height: 36,
                             borderRadius: 'var(--radius-md)',
                             background: canRedeem ? 'var(--color-primary)' : 'var(--color-muted)',
-                            color: '#fff',
+                            color: 'var(--color-on-primary)',
                             display: 'flex',
                             alignItems: 'center',
                             justifyContent: 'center',

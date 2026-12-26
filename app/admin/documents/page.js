@@ -19,7 +19,7 @@ export default async function DocumentsPage() {
 
   return (
     <AppShell role={role} name={name} isAdmin={isAdmin} allowed={allowed}>
-      <PageHeader icon="ti-file-invoice" title="เอกสารของร้าน" />
+      <PageHeader title="เอกสารของร้าน" />
       {error ? (
         <div className="card">
           <div className="card-body">

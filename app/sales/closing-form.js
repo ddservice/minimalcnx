@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { closingTotals, salesSnapshot, amountText } from '../../lib/reconciliation';
+import { thaiDate } from '../../lib/format';
 import CloseEvidence from './close-evidence';
 import { MoneyField, Message, useReconciliationCommand } from './reconciliation-ui';
 
@@ -23,7 +24,7 @@ export default function ClosingForm({ date, sales, state, canCreate, canEdit, ca
     {!state.ready ? <p role="status">{state.error || 'ระบบบันทึกปิดร้านอยู่ระหว่างเตรียมเปิดใช้งาน ยอดขายยังบันทึกได้ตามปกติ'}</p>
       : !sales ? <p className="muted">บันทึกยอดขายด้านบนก่อน แล้วกลับมาตรวจยอดและแนบหลักฐานที่นี่</p>
         : <>
-          <p className="muted">ใช้ยอดขายที่บันทึกแล้วของวันที่ {date} · ยอด POS = เงินสด + K-Shop + LINE MAN ตามรูปแบบใบปิดรอบของร้าน</p>
+          <p className="muted">ใช้ยอดขายที่บันทึกแล้วของวันที่ {thaiDate(date)} · ยอด POS = เงินสด + K-Shop + LINE MAN ตามรูปแบบใบปิดรอบของร้าน</p>
           {state.stale && !message?.result && <p role="alert" className="recon-message recon-warning">ยอดขายถูกแก้หลังปิดร้าน ผลตรวจเดิมอ้างอิงยอดก่อนแก้ กรุณาตรวจและบันทึกการปิดร้านอีกครั้ง</p>}
           {closing && <p className="muted">บันทึกครั้งที่ {closing.version} · {new Date(closing.updated_at).toLocaleString('th-TH', { timeZone: 'Asia/Bangkok' })}</p>}
           <form onSubmit={save}>

@@ -36,8 +36,7 @@ export default function DataTools() {
 
   return (
     <div className="card" style={{ borderColor: 'var(--danger)' }}>
-      <div className="card-head" style={{ background: '#fbece6' }}>
-        <Icon name="ti-alert-triangle" style={{ color: 'var(--danger)' }} />
+      <div className="card-head" style={{ background: 'var(--color-danger-bg)' }}>
         <h2 style={{ color: 'var(--danger)' }}>เครื่องมือลบข้อมูล (Admin)</h2>
       </div>
       <div className="card-body">

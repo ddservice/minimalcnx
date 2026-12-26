@@ -2,6 +2,7 @@
 import Icon from './icon';
 
 import { useRef } from 'react';
+import { thaiDate, thaiMonth } from '../lib/format';
 
 // ช่องวันที่/เดือนที่หน้าตาคุมได้ 100% (ไม่มีเส้น/ขอบ native ของ iOS โผล่มาให้เห็น) แต่ยังใช้
 // native <input type="date"|"month"> จริงซ้อนอยู่ข้างใต้แบบโปร่งใส (opacity:0, เต็มพื้นที่) เพื่อให้
@@ -42,13 +43,5 @@ export default function DateField({ value, onChange, type = 'date', min, max, di
 }
 
 function formatValue(value, type) {
-  if (!value) return '';
-  if (type === 'month') {
-    const [y, m] = value.split('-').map(Number);
-    if (!y || !m) return '';
-    return new Date(y, m - 1, 1).toLocaleDateString('en-GB', { month: 'long', year: 'numeric' });
-  }
-  const [y, m, d] = value.split('-').map(Number);
-  if (!y || !m || !d) return '';
-  return new Date(y, m - 1, d).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
+  return type === 'month' ? thaiMonth(value) : thaiDate(value);
 }

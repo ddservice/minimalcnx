@@ -22,7 +22,7 @@ export default function ExpenseList({ rows, date, canEdit = false, canDelete = f
       <h2 style={{ marginTop: 0, fontSize: 'var(--fs-lg)' }}>รายการที่บันทึกแล้ว ({date}) — ทุกหมวด</h2>
 
       {msg && (
-        <div style={{ margin: '8px 0', fontSize: 'var(--fs-base)', color: msg.type === 'ok' ? '#1e7e34' : '#c0392b' }}>{msg.text}</div>
+        <div style={{ margin: '8px 0', fontSize: 'var(--fs-base)', color: msg.type === 'ok' ? 'var(--color-success)' : 'var(--color-danger)' }}>{msg.text}</div>
       )}
 
       {!rows.length ? (
@@ -138,7 +138,7 @@ const rowBox = { display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap
 const editGrid = { display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(120px, 1fr))', gap: 8 };
 const inp = { width: '100%', padding: '8px 10px', border: '1px solid var(--border)', borderRadius: 'var(--radius-md)', fontSize: 'var(--fs-base)' };
 const btnBase = { border: 0, borderRadius: 'var(--radius-md)', padding: '6px 12px', fontSize: 'var(--fs-sm)', cursor: 'pointer', fontWeight: 600 };
-const btnGhost = { ...btnBase, background: '#f5ede3', color: 'var(--coffee)' };
-const btnDanger = { ...btnBase, background: '#fff0f0', color: 'var(--danger)' };
-const btnPrimary = { ...btnBase, background: 'var(--coffee)', color: '#fff' };
-const catBadge = { fontSize: 'var(--fs-xs)', color: 'var(--coffee)', background: '#f5ede3', borderRadius: 'var(--radius-full)', padding: '2px 8px', fontWeight: 600 };
+const btnGhost = { ...btnBase, background: 'var(--color-tint)', color: 'var(--coffee)' };
+const btnDanger = { ...btnBase, background: 'var(--color-danger-bg)', color: 'var(--danger)' };
+const btnPrimary = { ...btnBase, background: 'var(--coffee)', color: 'var(--color-on-primary)' };
+const catBadge = { fontSize: 'var(--fs-xs)', color: 'var(--coffee)', background: 'var(--color-tint)', borderRadius: 'var(--radius-full)', padding: '2px 8px', fontWeight: 600 };

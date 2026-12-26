@@ -1,6 +1,6 @@
 import { Prompt } from 'next/font/google';
 import './globals.css';
-import { APP_NAME } from '../lib/brand';
+import { APP_NAME, THEME_COLOR } from '../lib/brand';
 // Icons: tree-shaken via components/icon.js (@tabler/icons-react) — ไม่โหลด webfont ทั้งชุด
 
 // Prompt รองรับทั้งไทย+อังกฤษในฟอนต์เดียว — โหลดผ่าน next/font (self-host อัตโนมัติ ไม่ยิง
@@ -34,7 +34,7 @@ export const metadata = {
 export const viewport = {
   width: 'device-width',
   initialScale: 1,
-  themeColor: '#3d2b1f',
+  themeColor: THEME_COLOR,
 };
 
 export default function RootLayout({ children }) {

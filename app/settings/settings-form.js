@@ -32,7 +32,7 @@ export default function SettingsForm({ biz, canEdit = true }) {
 
   return (
     <form onSubmit={onSubmit} className="card">
-      <div className="card-head"><Icon name="ti-building" /><h2>ข้อมูลบริษัท / ร้านค้า</h2></div>
+      <div className="card-head"><h2>ข้อมูลบริษัท / ร้านค้า</h2></div>
       <div className="card-body">
         {!canEdit && <AccessBanner level="view" />}
         <p className="muted" style={{ fontSize: 'var(--fs-sm)', marginTop: -4, marginBottom: 14 }}>

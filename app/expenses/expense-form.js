@@ -225,7 +225,7 @@ export default function ExpenseForm({ date, category, catalog = [], onCategory }
       <button type="button" onClick={addRow} style={btnAdd}>+ เพิ่มรายการ</button>
 
       {/* สรุป + บันทึก */}
-      <div style={{ ...card, background: '#f5ede3', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 10 }}>
+      <div style={{ ...card, background: 'var(--color-tint)', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 10 }}>
         <div>
           <div style={{ fontSize: 'var(--fs-sm)', color: 'var(--muted)' }}>ยอดรวมที่จะบันทึก</div>
           <div style={{ fontSize: 26, fontWeight: 700, color: 'var(--coffee)' }}>{fmt(grand)} ฿</div>
@@ -236,7 +236,7 @@ export default function ExpenseForm({ date, category, catalog = [], onCategory }
       </div>
 
       {msg && (
-        <div style={{ marginTop: 14, marginBottom: 20, color: msg.type === 'ok' ? '#1e7e34' : '#c0392b', fontSize: 'var(--fs-md)' }}>
+        <div style={{ marginTop: 14, marginBottom: 20, color: msg.type === 'ok' ? 'var(--color-success)' : 'var(--color-danger)', fontSize: 'var(--fs-md)' }}>
           {msg.text}
         </div>
       )}
@@ -271,6 +271,6 @@ const card = { border: '1px solid var(--border)', borderRadius: 'var(--radius-md
 const grid = { display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: 12 };
 const lbl = { display: 'block', fontSize: 'var(--fs-sm)', color: 'var(--muted)', marginBottom: 4 };
 const inp = { width: '100%', padding: '10px 12px', border: '1px solid var(--border)', borderRadius: 'var(--radius-md)', fontSize: 'var(--fs-md)' };
-const btnRemove = { border: 0, background: '#fff0f0', color: 'var(--danger)', borderRadius: 'var(--radius-md)', padding: '5px 12px', fontSize: 'var(--fs-sm)', cursor: 'pointer' };
+const btnRemove = { border: 0, background: 'var(--color-danger-bg)', color: 'var(--danger)', borderRadius: 'var(--radius-md)', padding: '5px 12px', fontSize: 'var(--fs-sm)', cursor: 'pointer' };
 const btnAdd = { border: '1px dashed var(--border)', background: 'var(--surface)', color: 'var(--coffee)', borderRadius: 'var(--radius-md)', padding: '10px', width: '100%', fontSize: 'var(--fs-md)', cursor: 'pointer', marginBottom: 12, fontWeight: 600 };
-const btnSave = { border: 0, borderRadius: 'var(--radius-md)', padding: '12px 22px', fontSize: 'var(--fs-lg)', fontWeight: 700, background: 'var(--coffee)', color: '#fff', cursor: 'pointer' };
+const btnSave = { border: 0, borderRadius: 'var(--radius-md)', padding: '12px 22px', fontSize: 'var(--fs-lg)', fontWeight: 700, background: 'var(--coffee)', color: 'var(--color-on-primary)', cursor: 'pointer' };

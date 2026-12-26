@@ -20,7 +20,7 @@ export default async function SettingsPage() {
 
   return (
     <AppShell role={role} name={name} isAdmin={isAdmin} allowed={allowed}>
-      <PageHeader icon="ti-settings" title="ตั้งค่า" />
+      <PageHeader title="ตั้งค่า" />
       <SettingsForm biz={biz} canEdit={!!caps['/settings']?.edit} />
       {isAdmin && <OpexDefaults defaults={opexDef} />}
       {isAdmin && <RolePerms perms={perms} />}

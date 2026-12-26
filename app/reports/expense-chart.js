@@ -1,13 +1,13 @@
 import { fmtMoney } from '../../lib/format';
 
-// สัดส่วนรายจ่าย — categorical 4 หมวด (stacked bar) สีจากพาเลตที่ validate แล้ว
-// (relief rule: contrast บางสีต่ำ → มี label ตรง + % กำกับเสมอ)
+// สัดส่วนรายจ่าย — categorical 4 หมวด (stacked bar) สีจาก --chart-1..4
+// สีใกล้กันในบางจอ จึงมีชื่อหมวด + % กำกับเสมอ
 // อ่านข้อมูลอย่างเดียว ไม่แก้ DB
 const SEGMENTS = [
-  { key: 'mat', label: 'วัตถุดิบ', color: '#2a78d6' }, // slot 1 blue
-  { key: 'bak', label: 'ขนม', color: '#008300' }, // slot 2 green
-  { key: 'misc', label: 'จิปาถะ', color: '#e87ba4' }, // slot 3 magenta
-  { key: 'opex', label: 'ค่าดำเนินการ', color: '#eda100' }, // slot 4 yellow
+  { key: 'mat', label: 'วัตถุดิบ', color: 'var(--chart-1)' },
+  { key: 'bak', label: 'ขนม', color: 'var(--chart-2)' },
+  { key: 'misc', label: 'จิปาถะ', color: 'var(--chart-3)' },
+  { key: 'opex', label: 'ค่าดำเนินการ', color: 'var(--chart-4)' },
 ];
 
 export default function ExpenseChart({ mat, bak, misc, opex }) {
@@ -21,27 +21,29 @@ export default function ExpenseChart({ mat, bak, misc, opex }) {
   }).filter((p) => p.v > 0);
 
   return (
-    <div style={{ border: '1px solid var(--border)', borderRadius: 'var(--radius-md)', padding: 16, background: 'var(--surface)', marginBottom: 12 }}>
-      <h2 style={{ marginTop: 0, fontSize: 'var(--fs-lg)', marginBottom: 12 }}>สัดส่วนรายจ่าย</h2>
+    <div className="card">
+      <div className="card-head"><h2>สัดส่วนรายจ่าย</h2></div>
+      <div className="card-body">
 
-      {/* stacked bar — gap 2px ระหว่าง segment, ปลายโค้งจาก container */}
-      <div style={{ display: 'flex', gap: 2, height: 26, borderRadius: 'var(--radius-md)', overflow: 'hidden' }}>
+      {/* stacked bar — gap 2px ระหว่าง segment, */}
+      <div style={{ display: 'flex', gap: 2, height: 20 }}>
         {parts.map((p) => (
           <div key={p.key} style={{ width: `${p.pct}%`, background: p.color }} title={`${p.label} — ${fmtMoney(p.v)} ฿ (${p.pct.toFixed(1)}%)`} />
         ))}
       </div>
 
       {/* legend + direct labels (identity = swatch, ตัวเลข = ink token) */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: 8, marginTop: 12 }}>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '6px 32px', marginTop: 12 }}>
         {parts.map((p) => (
           <div key={p.key} style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 'var(--fs-base)' }}>
-            <span style={{ width: 12, height: 12, borderRadius: 3, background: p.color, flexShrink: 0 }} />
+            <span style={{ width: 12, height: 12, background: p.color, flexShrink: 0 }} />
             <span style={{ color: 'var(--text)' }}>{p.label}</span>
-            <span style={{ marginLeft: 'auto', color: 'var(--muted)' }}>
+            <span style={{ marginLeft: 'auto', color: 'var(--muted)', fontVariantNumeric: 'tabular-nums' }}>
               {fmtMoney(p.v)} ฿ · {p.pct.toFixed(1)}%
             </span>
           </div>
         ))}
+      </div>
       </div>
     </div>
   );

@@ -25,13 +25,13 @@ export default async function LoyaltyHistoryPage() {
 
   return (
     <AppShell role={role} name={name} isAdmin={isAdmin} allowed={allowed}>
-      <PageHeader icon="ti-history" title="ประวัติธุรกรรมสะสมแต้ม">
+      <PageHeader title="ประวัติธุรกรรมสะสมแต้ม">
         <Link href="/loyalty" className="btn btn-secondary" style={{ display: 'inline-flex', alignItems: 'center', gap: 6, textDecoration: 'none' }}>
           <Icon name="ti-arrow-left" /> หน้าสะสมแต้ม
         </Link>
         {(isAdmin || role === 'co-admin' || role === 'manager') && (
           <Link href="/loyalty/analytics" className="btn btn-secondary" style={{ display: 'inline-flex', alignItems: 'center', gap: 6, textDecoration: 'none' }}>
-            <Icon name="ti-chart-bar" /> แดชบอร์ด CDP
+            <Icon name="ti-chart-bar" /> สถิติสะสมแต้ม
           </Link>
         )}
       </PageHeader>

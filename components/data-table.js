@@ -2,14 +2,15 @@
 // อัตโนมัติด้วย CSS ล้วน (ไม่ใช้ JS ตรวจ breakpoint) — ดู .rtable ใน globals.css
 //
 // columns: [{ key, label, align: 'left'|'right', render?: (row) => node }]
+// compact: ตาราง 5 ช่องแบบ ชื่อ + ตัวเลข 3 ช่อง + ส่วนต่าง — มือถือเรียงเป็น 2 บรรทัดต่อแถว (ดู .rtable.compact)
 // rows: array of objects; ต้องมี rowKey(row) คืนค่า unique key
-export default function DataTable({ columns, rows, rowKey, emptyText = 'ไม่มีข้อมูล' }) {
+export default function DataTable({ columns, rows, rowKey, emptyText = 'ไม่มีข้อมูล', compact = false }) {
   if (!rows?.length) {
     return <p className="muted" style={{ fontSize: 'var(--fs-base)', margin: 0 }}>{emptyText}</p>;
   }
   return (
     <div className="rtable-wrap">
-      <table className="rtable">
+      <table className={`rtable${compact ? ' compact' : ''}`}>
         <thead>
           <tr>
             {columns.map((c) => (

@@ -16,8 +16,9 @@ export default async function SettlementsPage({ searchParams }) {
   const month = validBusinessDate(`${sp?.month}-01`) ? sp.month : today.slice(0, 7);
   const state = await readSettlements(acc.supabase, month);
   return <AppShell role={acc.role} name={acc.name} isAdmin={acc.isAdmin} allowed={acc.allowed}>
-    <PageHeader icon="ti-cash" title="กระทบยอดเงินรับจากแพลตฟอร์ม" />
-    <Link className="recon-button" href="/sales">กลับยอดขายและปิดร้าน</Link>
+    <PageHeader title="กระทบยอดเงินรับจากแพลตฟอร์ม">
+      <Link className="link-btn" href="/sales">กลับยอดขายและปิดร้าน</Link>
+    </PageHeader>
     <Settlements key={`${month}:${JSON.stringify(state.rows.map((r) => [r.id,r.version]))}`} state={state}
       month={month} today={today} canEdit={acc.caps['/sales'].edit} />
   </AppShell>;

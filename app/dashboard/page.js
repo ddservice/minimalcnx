@@ -1,22 +1,21 @@
-import Icon from '../../components/icon';
 import Link from 'next/link';
 import { requirePage } from '../../lib/session';
 import AppShell from '../../components/app-shell';
 import Kpi from '../../components/kpi';
-import { fmtMoney } from '../../lib/format';
+import { fmtMoney, thaiDate, thaiMonth } from '../../lib/format';
 import PageHeader from '../../components/page-header';
 import MonthPicker from '../reports/month-picker';
 import { currentMonthInput, monthInputToLabel } from '../../lib/opex';
 import { prevMonthInput, cutoffDay, missingSalesDays, summarizeMonth, pctChange } from '../../lib/dashboard';
 import { readBusinessConfig } from '../../lib/config-store';
 import { monthGaps, recentMissingDays, needsTodayReminder } from '../../lib/data-quality';
-import DataAlert from '../../components/data-alert';
+import RevenueChart from '../reports/revenue-chart';
 
 const ACTIONS = [
-  { href: '/sales', label: 'บันทึกยอดขาย', icon: 'ti-cash', desc: 'ยอดขายรายวัน + delivery' },
-  { href: '/expenses', label: 'บันทึกรายจ่าย', icon: 'ti-receipt', desc: 'วัตถุดิบ / ขนม / จิปาถะ' },
-  { href: '/opex', label: 'ค่าดำเนินการ', icon: 'ti-building-store', desc: 'ค่าเช่า / พนักงาน / ภาษี' },
-  { href: '/reports', label: 'สรุปรายเดือน', icon: 'ti-chart-bar', desc: 'รายรับ-รายจ่าย + กราฟ' },
+  { href: '/sales', label: 'บันทึกยอดขาย' },
+  { href: '/expenses', label: 'บันทึกรายจ่าย' },
+  { href: '/opex', label: 'ค่าดำเนินการ' },
+  { href: '/reports', label: 'สรุปรายเดือน' },
 ];
 
 function todayISO() {
@@ -48,7 +47,6 @@ export default async function DashboardPage({ searchParams }) {
   const monthInput = /^\d{4}-\d{2}$/.test(sp?.month || '') && sp.month <= thisMonth ? sp.month : thisMonth;
   const isThisMonth = monthInput === thisMonth;
   const ml = monthInputToLabel(monthInput);
-  const suffix = isThisMonth ? 'เดือนนี้' : ` ${ml}`;
 
   const prevInput = prevMonthInput(monthInput);
   const prevLabel = monthInputToLabel(prevInput);
@@ -71,7 +69,6 @@ export default async function DashboardPage({ searchParams }) {
   const remindToday = isThisMonth && needsTodayReminder(salesDates.includes(todayISO()));
   const gaps = monthGaps(monthInput, todayISO(), summary?.sales, summary?.expenses);
   const incomplete = gaps.length > 0;
-  const costGaps = gaps.filter((g) => g.key !== 'sales'); // วันยอดขายที่ขาดมีกล่องของตัวเองด้านล่าง
 
   const cur = summarizeMonth(summary, opexDefaults);
   const { income, totalExp, profit, totalCups, pastryPieces, freeCups } = cur;
@@ -84,92 +81,103 @@ export default async function DashboardPage({ searchParams }) {
   const compareNote = !canCompare
     ? null
     : isThisMonth
-      ? `▲▼ เทียบกับวันที่ 1–${upto} ของเดือน ${prevLabel} · ค่าดำเนินการนับเต็มเดือนทั้งสองฝั่ง`
-      : `▲▼ เทียบกับเดือน ${prevLabel} ทั้งเดือน`;
+      ? `เทียบกับวันที่ 1–${upto} ${thaiMonth(prevInput)} · ค่าดำเนินการนับเต็มเดือนทั้งสองฝั่ง`
+      : `เทียบกับ${thaiMonth(prevInput)}ทั้งเดือน`;
   // เทียบกำไร/รายจ่ายเฉพาะเมื่อทั้งสองเดือนลงข้อมูลครบ — ไม่งั้น "รายจ่ายลด 47%" คือแค่ยังไม่ได้ลง
   const canCompareCost = !!prev && !incomplete
     && !monthGaps(prevInput, todayISO(), prevSummary?.sales, prevSummary?.expenses).length;
   const canOpenSales = !allowed || allowed.includes('/sales');
 
+  const canOpen = (href) => !allowed || allowed.includes(href);
+  const needMaterials = gaps.some((g) => g.key === 'materials');
+  const needOpex = gaps.some((g) => g.key === 'staff' || g.key === 'operating');
+  const gapText = (keys) => gaps.filter((g) => keys.includes(g.key)).map((g) => g.text).join(' และ');
+  const nothingPending = !remindToday && !missing.length && !needMaterials && !needOpex;
+
   return (
     <AppShell role={role} name={name} isAdmin={isAdmin} allowed={allowed}>
-      <PageHeader icon="ti-layout-dashboard" title="ภาพรวม">
+      <PageHeader title="ภาพรวม">
         {!isThisMonth && <Link className="link-btn" href="/dashboard">กลับเดือนนี้</Link>}
         <MonthPicker value={monthInput} basePath="/dashboard" max={thisMonth} />
       </PageHeader>
 
-      {remindToday && (
-        <DataAlert title="วันนี้ยังไม่ได้กรอกยอดขาย">
-          {canOpenSales && <div className="data-alert-actions"><Link className="link-btn" href="/sales">กรอกยอดวันนี้</Link></div>}
-        </DataAlert>
-      )}
+      <section className="fin" aria-label={`ผลประกอบการ ${thaiMonth(monthInput)}`}>
+        <Kpi
+          className="fin-main"
+          label={incomplete ? 'กำไรเบื้องต้น (บาท)' : profit >= 0 ? 'กำไรสุทธิ (บาท)' : 'ขาดทุนสุทธิ (บาท)'}
+          value={fmtMoney(profit)}
+          tone={!incomplete && profit < 0 ? 'bad' : undefined}
+          sub={incomplete ? 'ข้อมูลยังไม่ครบ อย่าเพิ่งใช้ตัดสินใจ' : undefined}
+          delta={canCompareCost && bahtDelta(profit, prev.profit)}
+        />
+        <Kpi label="รายรับ หลังหัก GP (บาท)" value={fmtMoney(income)} delta={prev && pctDelta(income, prev.income, 'up')} />
+        <Kpi label="รายจ่าย (บาท)" value={fmtMoney(totalExp)} delta={canCompareCost && pctDelta(totalExp, prev.totalExp, 'down')} />
+        <dl className="fin-sub">
+          <SubFigure label="แก้ว" value={totalCups} delta={prev && pctDelta(totalCups, prev.totalCups, 'up')} />
+          <SubFigure label="ขนม" value={pastryPieces} delta={prev && pctDelta(pastryPieces, prev.pastryPieces, 'up')} />
+          <SubFigure label="แก้วฟรี" value={freeCups} delta={prev && pctDelta(freeCups, prev.freeCups, null)} />
+        </dl>
+        {compareNote && <p className="fin-note">{compareNote}</p>}
+      </section>
 
-      {costGaps.length > 0 && (
-        <DataAlert title="รายจ่ายยังไม่ครบ อย่าเพิ่งใช้กำไรนี้ตัดสินใจ">
-          <ul>{costGaps.map((g) => <li key={g.key}>{g.text}</li>)}</ul>
-          <div className="data-alert-actions">
-            {gaps.some((g) => g.key === 'materials') && (!allowed || allowed.includes('/expenses')) && (
-              <Link className="link-btn" href="/expenses">ลงรายจ่าย</Link>
+      <div className="dash-cols">
+        {salesDates.length
+          ? <RevenueChart sales={summary.sales} />
+          : <div className="card"><div className="card-head"><h2>ยอดขายสุทธิรายวัน</h2></div><div className="card-body muted">ยังไม่มียอดขายในเดือนนี้</div></div>}
+
+        <section className="card" aria-labelledby="pending-heading">
+          <div className="card-head"><h2 id="pending-heading">งานค้าง</h2></div>
+          <ul className="rows">
+            {remindToday && (
+              <li>วันนี้ยังไม่ได้กรอกยอดขาย
+                {canOpenSales && <div className="row-actions"><Link className="link-btn" href="/sales">กรอกยอดวันนี้</Link></div>}
+              </li>
             )}
-            {gaps.some((g) => g.key === 'staff' || g.key === 'operating') && (!allowed || allowed.includes('/opex')) && (
-              <Link className="link-btn" href={`/opex?month=${monthInput}`}>ลงค่าดำเนินการ</Link>
+            {missing.length > 0 && (
+              <li>ยังไม่ได้กรอกยอดขาย {missing.length} วัน
+                <div className="row-actions">
+                  {missing.map((d) => (canOpenSales
+                    ? <Link key={d} className="link-btn" href={`/sales?date=${d}`}>{thaiDate(d, false)}</Link>
+                    : <span key={d}>{thaiDate(d, false)}</span>))}
+                </div>
+                <div className="muted" style={{ fontSize: 'var(--fs-sm)', marginTop: 6 }}>ถ้าร้านหยุดวันนั้น ให้บันทึกยอดเป็น 0</div>
+              </li>
             )}
-          </div>
-        </DataAlert>
-      )}
-
-      {missing.length > 0 && (
-        <div className="card" style={{ borderColor: 'var(--color-accent)' }}>
-          <div className="card-body" style={{ display: 'grid', gap: 10 }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontWeight: 600 }}>
-              <Icon name="ti-alert-triangle" style={{ color: 'var(--color-accent-hover)' }} />
-              ยังไม่ได้กรอกยอดขาย {missing.length} วัน
-            </div>
-            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
-              {missing.map((d) => {
-                const text = `${d.slice(8, 10)}/${d.slice(5, 7)}`;
-                return canOpenSales
-                  ? <Link key={d} className="link-btn" style={{ padding: '4px 12px' }} href={`/sales?date=${d}`}>{text}</Link>
-                  : <span key={d} className="link-btn" style={{ padding: '4px 12px', cursor: 'default' }}>{text}</span>;
-              })}
-            </div>
-            <p className="muted" style={{ fontSize: 'var(--fs-sm)', margin: 0 }}>
-              วันที่ขาดไปทำให้รายรับและกำไรของเดือนต่ำกว่าจริง{canOpenSales ? ' — กดวันที่เพื่อไปกรอก' : ''} ถ้าร้านหยุดวันนั้นให้บันทึกยอดเป็น 0
-            </p>
-          </div>
-        </div>
-      )}
-
-      <div className="kpis">
-        <Kpi icon="ti-trending-up" label={`รายรับ${suffix}`} value={fmtMoney(income)} sub={`บาท (หัก GP) · ${ml}`} cls="green" delta={prev && pctDelta(income, prev.income, 'up')} />
-        <Kpi icon="ti-trending-down" label={`รายจ่าย${suffix}`} value={fmtMoney(totalExp)} sub="บาท" cls="red" delta={canCompareCost && pctDelta(totalExp, prev.totalExp, 'down')} />
-        <Kpi icon="ti-scale" label={incomplete ? 'กำไรเบื้องต้น' : profit >= 0 ? 'กำไรสุทธิ' : 'ขาดทุนสุทธิ'} value={fmtMoney(profit)} sub={incomplete ? 'ข้อมูลยังไม่ครบ' : 'บาท / เดือน'} cls={incomplete ? undefined : profit >= 0 ? 'blue' : 'red'} delta={canCompareCost && bahtDelta(profit, prev.profit)} />
-        <Kpi icon="ti-cup" label="ยอดขายรวม" value={fmtMoney(totalCups)} sub="แก้ว" delta={prev && pctDelta(totalCups, prev.totalCups, 'up')} />
-        <Kpi icon="ti-cookie" label="ขนม" value={fmtMoney(pastryPieces)} sub="ชิ้น" delta={prev && pctDelta(pastryPieces, prev.pastryPieces, 'up')} />
-        <Kpi icon="ti-gift" label="แก้วฟรี" value={fmtMoney(freeCups)} sub="แก้ว" delta={prev && pctDelta(freeCups, prev.freeCups, null)} />
+            {needMaterials && (
+              <li>{gapText(['materials'])}
+                {canOpen('/expenses') && <div className="row-actions"><Link className="link-btn" href="/expenses">ลงรายจ่าย</Link></div>}
+              </li>
+            )}
+            {needOpex && (
+              <li>{gapText(['staff', 'operating'])}
+                {canOpen('/opex') && <div className="row-actions"><Link className="link-btn" href={`/opex?month=${monthInput}`}>ลงค่าดำเนินการ</Link></div>}
+              </li>
+            )}
+            {nothingPending && <li className="muted">ไม่มีงานค้าง</li>}
+          </ul>
+        </section>
       </div>
-      {compareNote && (
-        <p className="muted" style={{ fontSize: 'var(--fs-sm)', marginTop: -12, marginBottom: 20 }}>{compareNote}</p>
-      )}
 
-      <div className="card-head" style={{ background: 'transparent', border: 0, padding: '4px 2px 10px' }}>
-        <Icon name="ti-bolt" /> <span>เมนูลัด</span>
-      </div>
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: 12 }}>
-        {ACTIONS.filter((a) => !allowed || allowed.includes(a.href)).map((a) => (
-          <Link key={a.href} href={a.href === '/reports' && !isThisMonth ? `/reports?month=${monthInput}` : a.href} className="card" style={{ textDecoration: 'none', color: 'inherit', marginBottom: 0 }}>
-            <div className="card-body" style={{ display: 'flex', gap: 12, alignItems: 'center' }}>
-              <div className="brand-icon" style={{ width: 42, height: 42, fontSize: 21, boxShadow: 'none' }}>
-                <Icon name={a.icon} />
-              </div>
-              <div>
-                <div style={{ fontWeight: 700, fontSize: 'var(--fs-lg)' }}>{a.label}</div>
-                <div className="muted" style={{ fontSize: 'var(--fs-sm)', marginTop: 2 }}>{a.desc}</div>
-              </div>
-            </div>
-          </Link>
-        ))}
-      </div>
+      <nav className="card quick-links" aria-label="ไปที่หน้าอื่น">
+        <ul className="rows">
+          {ACTIONS.filter((a) => canOpen(a.href)).map((a) => (
+            <li key={a.href}>
+              <Link className="row-link" href={a.href === '/reports' && !isThisMonth ? `/reports?month=${monthInput}` : a.href}>
+                {a.label}<span aria-hidden="true">›</span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </nav>
     </AppShell>
+  );
+}
+
+function SubFigure({ label, value, delta }) {
+  return (
+    <div>
+      <dt>{label}</dt>
+      <dd>{fmtMoney(value)}{delta ? <small>{delta.text}</small> : null}</dd>
+    </div>
   );
 }

@@ -28,7 +28,7 @@ export default function OpexDefaults({ defaults }) {
 
   return (
     <div className="card">
-      <div className="card-head"><Icon name="ti-adjustments" /><h2>ค่าตั้งต้นค่าดำเนินการ (รายเดือน)</h2></div>
+      <div className="card-head"><h2>ค่าตั้งต้นค่าดำเนินการ (รายเดือน)</h2></div>
       <div className="card-body">
         <p className="muted" style={{ fontSize: 'var(--fs-sm)', marginTop: -4, marginBottom: 12 }}>
           ค่าที่เติมให้อัตโนมัติในหน้าค่าดำเนินการ (เช่น ค่าเช่า เงินเดือนกรรมการ)

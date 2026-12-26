@@ -34,7 +34,6 @@ export default function AppShell({ name, role, isAdmin, allowed, children }) {
         <div className="desktop-topbar">
           <span className="desktop-topbar-brand">{APP_NAME}</span>
           <div className="desktop-topbar-user">
-            <span className="desktop-topbar-avatar">{(name || '?').charAt(0).toUpperCase()}</span>
             <span className="desktop-topbar-name">
               {name}
               <small>{role ? ROLE_LABEL[role] || role : ''}</small>

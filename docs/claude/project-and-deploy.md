@@ -1,5 +1,9 @@
 # Project, working copy, deploy, repo layout (moved verbatim from CLAUDE.md 2026-10-12)
 
+## Data-quality alerts deployed (2026-12-26)
+
+`46e7e24` is live. The owner ran `sql/add_missing_sales_days.sql`; the function was confirmed present and denied to anon before deploying. Local, `minimalcnx` and `minimal` login pages returned HTTP 200, and `/dashboard`, `/reports`, `/analytics` showed the expected incomplete-month notes. Rollback image: `minimalcnx:rollback-before-alerts-20261226` (`sha256:4feabf42409c`); the SQL can stay on rollback. The second shop still needs this SQL before its next update.
+
 ## Sales release validation and deployment (2026-11-21)
 
 Follow-up: the owner applied the migrations. GET API inspection confirmed all four reconciliation tables, the three RPCs and `sales-close-evidence` in project `vrmaquzhehbfqlfvrsxj`. The bucket is private, has a 5 MiB limit and allows JPEG, PNG, WebP and PDF. The deployment hold is cleared. The agent executed no production SQL or business-data writes.

@@ -49,7 +49,7 @@ export default function RolePerms({ perms }) {
 
   return (
     <div className="card">
-      <div className="card-head"><Icon name="ti-lock-access" /><h2>สิทธิ์ตามตำแหน่ง — ดู / กรอก / แก้ได้</h2></div>
+      <div className="card-head"><h2>สิทธิ์ตามตำแหน่ง — ดู / กรอก / แก้ได้</h2></div>
       <div className="card-body" style={{ overflowX: 'auto' }}>
         <p className="muted" style={{ fontSize: 'var(--fs-sm)', marginTop: -4, marginBottom: 10 }}>
           Super Admin (admin) เต็มสิทธิ์เสมอ · กดปุ่ม <strong>แก้ได้</strong> เมื่อต้องการให้แก้ของเดิมได้ ·

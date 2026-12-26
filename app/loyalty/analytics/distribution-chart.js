@@ -34,41 +34,41 @@ export default function PointDistributionChart({ branchMetrics = [] }) {
 
           return (
             <g key={b.name}>
-              {/* แท่งแจกแต้ม (Earned - สีเขียว) */}
+              {/* แท่งแจกแต้ม (Earned) */}
               <rect
                 x={groupX}
                 y={padT + plotH - issuedH}
                 width={barW}
                 height={Math.max(issuedH, 1)}
-                rx={3}
-                fill="#16a34a"
+                rx={0}
+                fill="var(--chart-1)"
               />
               <text
                 x={groupX + barW / 2}
                 y={padT + plotH - issuedH - 4}
                 textAnchor="middle"
-                fontSize="9"
-                fill="#16a34a"
+                fontSize="13"
+                fill="var(--chart-1)"
                 fontWeight="700"
               >
                 {b.issued}
               </text>
 
-              {/* แท่งแลกแต้ม (Redeemed - สีส้ม) */}
+              {/* แท่งแลกแต้ม (Redeemed) */}
               <rect
                 x={groupX + barW + 4}
                 y={padT + plotH - redeemedH}
                 width={barW}
                 height={Math.max(redeemedH, 1)}
-                rx={3}
-                fill="#ea580c"
+                rx={0}
+                fill="var(--chart-2)"
               />
               <text
                 x={groupX + barW + 4 + barW / 2}
                 y={padT + plotH - redeemedH - 4}
                 textAnchor="middle"
-                fontSize="9"
-                fill="#ea580c"
+                fontSize="13"
+                fill="var(--chart-2)"
                 fontWeight="700"
               >
                 {b.redeemed}
@@ -79,7 +79,7 @@ export default function PointDistributionChart({ branchMetrics = [] }) {
                 x={groupX + groupW / 2}
                 y={H - 12}
                 textAnchor="middle"
-                fontSize="11"
+                fontSize="14"
                 fill="var(--text)"
                 fontWeight="600"
               >
@@ -90,8 +90,8 @@ export default function PointDistributionChart({ branchMetrics = [] }) {
         })}
       </svg>
       <div style={{ display: 'flex', justifyContent: 'center', gap: 16, fontSize: 'var(--fs-sm)', marginTop: 8 }}>
-        <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}><span style={{ width: 10, height: 10, borderRadius: 2, background: '#16a34a' }} /> แจกแต้ม (Earned)</span>
-        <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}><span style={{ width: 10, height: 10, borderRadius: 2, background: '#ea580c' }} /> แลดแต้ม (Redeemed)</span>
+        <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}><span style={{ width: 10, height: 10, background: 'var(--chart-1)' }} /> แต้มที่แจก</span>
+        <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}><span style={{ width: 10, height: 10, background: 'var(--chart-2)' }} /> แต้มที่แลก</span>
       </div>
     </div>
   );

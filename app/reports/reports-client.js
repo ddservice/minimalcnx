@@ -4,7 +4,7 @@ import { useState, useEffect, useMemo } from 'react';
 import Icon from '../../components/icon';
 import AppShell from '../../components/app-shell';
 import PageHeader from '../../components/page-header';
-import { fmtMoney } from '../../lib/format';
+import { fmtMoney, thaiMonth } from '../../lib/format';
 import { monthInputToLabel, computeEffectiveOpex } from '../../lib/opex';
 import { EXPENSE_CATEGORIES } from '../../lib/expense-categories';
 import RevenueChart from './revenue-chart';
@@ -199,7 +199,7 @@ export default function ReportsClient({ initialMonth, initialData, role, name, i
 
   return (
     <AppShell role={role} name={name} isAdmin={isAdmin} allowed={allowed}>
-      <PageHeader icon="ti-chart-bar" title="สรุปรายเดือน">
+      <PageHeader title="สรุปรายเดือน">
         <div style={{ minWidth: 160 }}>
           <DateField
             type="month"
@@ -228,16 +228,16 @@ export default function ReportsClient({ initialMonth, initialData, role, name, i
       )}
 
       <div className="kpis">
-        <Kpi label="รายรับสุทธิ (หัก GP)" value={fmtMoney(income)} sub="บาท" cls="green" icon="ti-trending-up" />
-        <Kpi label="รายจ่ายรวม" value={fmtMoney(totalExp)} sub="บาท" cls="red" icon="ti-trending-down" />
-        <Kpi label={gaps.length ? 'กำไรเบื้องต้น' : profit >= 0 ? 'กำไรสุทธิ' : 'ขาดทุนสุทธิ'} value={fmtMoney(profit)} sub={gaps.length ? 'ข้อมูลยังไม่ครบ' : 'บาท'} cls={gaps.length ? undefined : profit >= 0 ? 'blue' : 'red'} icon="ti-scale" />
+        <Kpi label="รายรับสุทธิ (หัก GP)" value={fmtMoney(income)} sub="บาท" />
+        <Kpi label="รายจ่ายรวม" value={fmtMoney(totalExp)} sub="บาท" />
+        <Kpi label={gaps.length ? 'กำไรเบื้องต้น' : profit >= 0 ? 'กำไรสุทธิ' : 'ขาดทุนสุทธิ'} value={fmtMoney(profit)} sub={gaps.length ? 'ข้อมูลยังไม่ครบ' : 'บาท'} tone={!gaps.length && profit < 0 ? 'bad' : undefined} />
       </div>
 
       <RevenueChart sales={sales} />
       <ExpenseChart mat={matTotal} bak={bakTotal} misc={miscTotal} opex={opexTotal} />
 
       <div className="card">
-        <div className="card-head"><Icon name="ti-list-details" /><h2>รายจ่ายแยกหมวด — {monthLabel}</h2></div>
+        <div className="card-head"><h2>รายจ่ายแยกหมวด {thaiMonth(month)}</h2></div>
         <div className="card-body">
           <DataTable columns={expCols} rows={expRows} rowKey={(r) => r.label} />
         </div>
@@ -247,20 +247,8 @@ export default function ReportsClient({ initialMonth, initialData, role, name, i
       <div className="card">
         <div className="card-head" style={{ justifyContent: 'space-between', alignItems: 'center' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-            <Icon name="ti-receipt-2" />
-            <h2>รายการรายจ่ายทั้งเดือน — {monthLabel}</h2>
-            <span
-              style={{
-                background: '#f4ece3',
-                color: 'var(--color-primary)',
-                border: '1px solid #e0d1bf',
-                borderRadius: 'var(--radius-full)',
-                padding: '2px 10px',
-                fontSize: 'var(--fs-sm)',
-                fontWeight: 700,
-                letterSpacing: '0.02em',
-              }}
-            >
+            <h2>รายการรายจ่าย {thaiMonth(month)}</h2>
+            <span className="muted" style={{ fontSize: 'var(--fs-sm)', fontWeight: 400 }}>
               {allItemRows.length} รายการ
             </span>
           </div>
@@ -285,7 +273,7 @@ export default function ReportsClient({ initialMonth, initialData, role, name, i
               <button
                 type="button"
                 className={`btn ${!catFilter ? 'btn-coffee' : 'btn-ghost'}`}
-                style={{ padding: '5px 12px', fontSize: 'var(--fs-sm)', borderRadius: 'var(--radius-full)' }}
+                style={{ padding: '5px 12px', fontSize: 'var(--fs-sm)' }}
                 onClick={() => { setCatFilter(''); setCurrentPage(1); }}
               >
                 ทั้งหมด
@@ -295,7 +283,7 @@ export default function ReportsClient({ initialMonth, initialData, role, name, i
                   key={c.value}
                   type="button"
                   className={`btn ${catFilter === c.value ? 'btn-coffee' : 'btn-ghost'}`}
-                  style={{ padding: '5px 12px', fontSize: 'var(--fs-sm)', borderRadius: 'var(--radius-full)' }}
+                  style={{ padding: '5px 12px', fontSize: 'var(--fs-sm)' }}
                   onClick={() => { setCatFilter(c.value); setCurrentPage(1); }}
                 >
                   {c.label}
@@ -434,7 +422,7 @@ export default function ReportsClient({ initialMonth, initialData, role, name, i
       </div>
 
       <div className="card">
-        <div className="card-head"><Icon name="ti-cup" /><h2>สถิติการขาย</h2></div>
+        <div className="card-head"><h2>สถิติการขาย</h2></div>
         <div className="card-body" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(130px, 1fr))', gap: 12 }}>
           <Mini label="วันที่บันทึก" value={`${daysRecorded} วัน`} />
           <Mini label="ยอดขายรวม" value={`${fmtMoney(totalCups)} แก้ว`} />

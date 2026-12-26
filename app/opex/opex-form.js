@@ -10,6 +10,7 @@ import { summarizeEmployeeYear } from '../../lib/wht';
 import { form50Html } from '../../lib/form50-template';
 import { stripDigits, digitsOnly } from '../../lib/format';
 import NumberInput from '../../components/number-input';
+import { PRINT_THEME } from '../../lib/print-theme';
 import DateField from '../../components/date-field';
 import AccessBanner from '../../components/access-banner';
 import { ACCESS_HINT } from '../../lib/perms';
@@ -37,25 +38,26 @@ function printSlip(e, ps, monthLabel, bizInfo) {
   const html = `<!DOCTYPE html><html lang="th"><head><meta charset="utf-8">
 <title>หนังสือรับรองเงินเดือน ${esc(e.label)} ${mm || ''}/${yy || ''}</title>
 <style>
+  ${PRINT_THEME}
   *{margin:0;padding:0;box-sizing:border-box}
-  body{font-family:'Sarabun','Segoe UI',sans-serif;font-size:13.5px;color:#1a1a1a;padding:32px 40px;max-width:680px;margin:0 auto;line-height:1.5}
-  .head{display:flex;justify-content:space-between;align-items:flex-start;padding-bottom:12px;border-bottom:3px solid #1a1a1a;margin-bottom:16px}
+  body{font-family:'Sarabun','Segoe UI',sans-serif;font-size:13.5px;color:var(--p-ink);padding:32px 40px;max-width:680px;margin:0 auto;line-height:1.5}
+  .head{display:flex;justify-content:space-between;align-items:flex-start;padding-bottom:12px;border-bottom:3px solid var(--p-ink);margin-bottom:16px}
   .bname{font-size:17px;font-weight:700}
-  .bsub{font-size:11px;color:#666;margin-top:2px}
-  .meta{text-align:right;font-size:11px;color:#444}
-  .meta b{display:block;font-size:12px;color:#1a1a1a}
-  .title{background:#1a1a1a;color:#fff;text-align:center;padding:8px;font-size:15px;font-weight:700;letter-spacing:1px;margin-bottom:16px}
+  .bsub{font-size:11px;color:var(--p-muted);margin-top:2px}
+  .meta{text-align:right;font-size:11px;color:var(--p-ink-2)}
+  .meta b{display:block;font-size:12px;color:var(--p-ink)}
+  .title{background:var(--p-ink);color:var(--p-paper);text-align:center;padding:8px;font-size:15px;font-weight:700;letter-spacing:1px;margin-bottom:16px}
   .emp{display:flex;justify-content:space-between;font-size:13px;margin-bottom:14px}
   table{width:100%;border-collapse:collapse;margin-bottom:14px}
-  td{padding:7px 12px;border:1px solid #d8cdbd}
-  th{background:#f5f1e8;padding:8px 12px;border:1px solid #c8b89a;text-align:left;font-size:12px;font-weight:700}
+  td{padding:7px 12px;border:1px solid var(--p-line-strong)}
+  th{background:var(--p-fill-2);padding:8px 12px;border:1px solid var(--p-line-strong);text-align:left;font-size:12px;font-weight:700}
   .num{text-align:right;font-variant-numeric:tabular-nums}
-  .sub td{background:#faf7f0;font-weight:700;border-top:2px solid #c8b89a}
-  .ded td{color:#b00000}
-  .net td{background:#1a1a1a;color:#fff;font-weight:700;font-size:14px}
-  .sign{display:flex;justify-content:space-between;margin-top:44px;font-size:12px;color:#444}
+  .sub td{background:var(--p-fill);font-weight:700;border-top:2px solid var(--p-line-strong)}
+  .ded td{color:var(--p-bad)}
+  .net td{background:var(--p-ink);color:var(--p-paper);font-weight:700;font-size:14px}
+  .sign{display:flex;justify-content:space-between;margin-top:44px;font-size:12px;color:var(--p-ink-2)}
   .sign div{text-align:center;width:45%}
-  .sign .line{border-top:1px solid #999;margin-bottom:5px;padding-top:34px}
+  .sign .line{border-top:1px solid var(--p-line-strong);margin-bottom:5px;padding-top:34px}
   @media print{body{padding:0}}
 </style></head><body>
   <div class="head">
@@ -269,7 +271,6 @@ export default function OpexForm({ monthInput, monthLabel, existing, income = 0,
       <div style={card}>
         <label style={lbl}>เดือน</label>
         <div style={{ maxWidth: 200 }}><DateField type="month" value={monthInput} loading={isPending} onChange={onMonthChange} /></div>
-        <span style={{ fontSize: 'var(--fs-sm)', color: 'var(--muted)', marginLeft: 8 }}>({monthLabel})</span>
       </div>
 
       <fieldset disabled={readOnly} style={{ border: 0, padding: 0, margin: 0, minInlineSize: 0 }}>
@@ -285,13 +286,13 @@ export default function OpexForm({ monthInput, monthLabel, existing, income = 0,
                 <Row label={it.label} value={operating[it.key]} onChange={onChange} placeholder={defFor(it)} />
                 {rv > 0 && (
                   <div style={whtBox}>
-                    <div style={{ ...whtRow, background: '#f0fdf4' }}>
+                    <div style={{ ...whtRow, background: 'var(--color-surface-2)' }}>
                       <span><Icon name="ti-wallet" /> จ่ายเจ้าของ (95%)</span>
-                      <strong style={{ color: '#16a34a' }}>{fmt(Math.round(rv * 0.95))} ฿</strong>
+                      <strong>{fmt(Math.round(rv * 0.95))} ฿</strong>
                     </div>
-                    <div style={{ ...whtRow, background: '#fff7ed' }}>
+                    <div style={{ ...whtRow, background: 'var(--color-surface-2)' }}>
                       <span><Icon name="ti-receipt-tax" /> หัก ณ ที่จ่าย 5% (นำส่งสรรพากร)</span>
-                      <strong style={{ color: '#ea580c' }}>{fmt(Math.round(rv * 0.05))} ฿</strong>
+                      <strong>{fmt(Math.round(rv * 0.05))} ฿</strong>
                     </div>
                   </div>
                 )}
@@ -316,8 +317,8 @@ export default function OpexForm({ monthInput, monthLabel, existing, income = 0,
                     ยอดโอนจริงจึงเท่ากับยอดเต็ม (100%) ไม่ใช่ 97% เหมือน WHT แบบหักจากผู้รับทั่วไป */}
                 {sv > 0 && (
                   <div style={whtBox}>
-                    <div style={{ ...whtRow, background: '#f0fdf4' }}><span><Icon name="ti-wallet" /> ยอดโอนจริง (ออกภาษีให้ ไม่หักจากยอดนี้)</span><strong style={{ color: '#16a34a' }}>{fmt(sv)} ฿</strong></div>
-                    <div style={{ ...whtRow, background: '#fff7ed' }}><span><Icon name="ti-receipt-tax" /> หัก ณ ที่จ่าย 3% (บริษัทออกให้ นำส่งสรรพากรเพิ่ม)</span><strong style={{ color: '#ea580c' }}>{fmt(w)} ฿</strong></div>
+                    <div style={{ ...whtRow, background: 'var(--color-surface-2)' }}><span><Icon name="ti-wallet" /> ยอดโอนจริง (ออกภาษีให้ ไม่หักจากยอดนี้)</span><strong>{fmt(sv)} ฿</strong></div>
+                    <div style={{ ...whtRow, background: 'var(--color-surface-2)' }}><span><Icon name="ti-receipt-tax" /> หัก ณ ที่จ่าย 3% (บริษัทออกให้ นำส่งสรรพากรเพิ่ม)</span><strong>{fmt(w)} ฿</strong></div>
                   </div>
                 )}
               </div>
@@ -429,10 +430,10 @@ export default function OpexForm({ monthInput, monthLabel, existing, income = 0,
 
                     <div style={slipCalc}>
                       <SlipRow label={`รวม Gross (คอมฯ ${fmt(ps.commAmt)})`} value={fmt(ps.gross)} />
-                      <SlipRow label={e.noSso ? 'หัก ประกันสังคม (ไม่หัก — ยังไม่ขึ้นทะเบียน)' : 'หัก ประกันสังคม (พนักงาน 5%)'} value={`− ${fmt(ps.ssoEmp)}`} color="#c00000" />
-                      <SlipRow label="หัก Commission tax 3%" value={`− ${fmt(ps.commTax)}`} color="#c00000" />
+                      <SlipRow label={e.noSso ? 'หัก ประกันสังคม (ไม่หัก — ยังไม่ขึ้นทะเบียน)' : 'หัก ประกันสังคม (พนักงาน 5%)'} value={`− ${fmt(ps.ssoEmp)}`} />
+                      <SlipRow label="หัก Commission tax 3%" value={`− ${fmt(ps.commTax)}`} />
                       {ps.refund > 0 && <SlipRow label="+ คืนเงินประกัน (ไม่นับเป็นรายจ่าย)" value={`+ ${fmt(ps.refund)}`} color="var(--muted)" />}
-                      <SlipRow label="💸 โอนให้พนักงาน" value={fmt(ps.netTransfer)} strong />
+                      <SlipRow label="โอนให้พนักงาน" value={fmt(ps.netTransfer)} strong />
                       <SlipRow label="+ ประกันสังคม (บริษัท 5%)" value={`+ ${fmt(ps.ssoCo)}`} color="var(--muted)" />
                       <SlipRow label="รวมค่าใช้จ่ายบริษัท" value={fmt(ps.companyCost)} strong />
                     </div>
@@ -510,7 +511,7 @@ export default function OpexForm({ monthInput, monthLabel, existing, income = 0,
       )}
 
       {/* รวม + บันทึก */}
-      <div style={{ ...card, background: '#f5ede3', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 10 }}>
+      <div style={{ ...card, background: 'var(--color-tint)', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 10 }}>
         <div>
           <div style={{ fontSize: 'var(--fs-sm)', color: 'var(--muted)' }}>ยอดรวมค่าดำเนินการทั้งหมด</div>
           <div style={{ fontSize: 26, fontWeight: 700, color: 'var(--coffee)' }}>{fmt(grand)} ฿</div>
@@ -529,7 +530,7 @@ export default function OpexForm({ monthInput, monthLabel, existing, income = 0,
       )}
 
       {msg && (
-        <div style={{ marginTop: 8, color: msg.type === 'ok' ? '#1e7e34' : '#c0392b', fontSize: 'var(--fs-md)' }}>{msg.text}</div>
+        <div style={{ marginTop: 8, color: msg.type === 'ok' ? 'var(--color-success)' : 'var(--color-danger)', fontSize: 'var(--fs-md)' }}>{msg.text}</div>
       )}
       </fieldset>
     </form>
@@ -694,9 +695,9 @@ function PayHistory({ hist, employee, bizInfo, isAdmin, onMsg, empNo = 1 }) {
 const card = { border: '1px solid var(--border)', borderRadius: 'var(--radius-md)', padding: 16, background: 'var(--surface)', marginBottom: 12 };
 const lbl = { display: 'block', fontSize: 'var(--fs-sm)', color: 'var(--muted)', marginBottom: 4 };
 const inp = { width: '100%', padding: '10px 12px', border: '1px solid var(--border)', borderRadius: 'var(--radius-md)', fontSize: 'var(--fs-md)' };
-const btnRemove = { border: 0, background: '#fff0f0', color: 'var(--danger)', borderRadius: 'var(--radius-md)', padding: '6px 12px', fontSize: 'var(--fs-sm)', cursor: 'pointer' };
+const btnRemove = { border: 0, background: 'var(--color-danger-bg)', color: 'var(--danger)', borderRadius: 'var(--radius-md)', padding: '6px 12px', fontSize: 'var(--fs-sm)', cursor: 'pointer' };
 const btnAdd = { border: '1px dashed var(--border)', background: 'var(--surface)', color: 'var(--coffee)', borderRadius: 'var(--radius-md)', padding: '8px', width: '100%', fontSize: 'var(--fs-base)', cursor: 'pointer', fontWeight: 600 };
-const btnSave = { border: 0, borderRadius: 'var(--radius-md)', padding: '12px 22px', fontSize: 'var(--fs-lg)', fontWeight: 700, background: 'var(--coffee)', color: '#fff', cursor: 'pointer' };
+const btnSave = { border: 0, borderRadius: 'var(--radius-md)', padding: '12px 22px', fontSize: 'var(--fs-lg)', fontWeight: 700, background: 'var(--coffee)', color: 'var(--color-on-primary)', cursor: 'pointer' };
 const whtBox = { border: '1px solid var(--border)', borderRadius: 'var(--radius-md)', overflow: 'hidden', margin: '-2px 0 12px', fontSize: 'var(--fs-sm)' };
 const whtRow = { display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, padding: '7px 11px', fontWeight: 600 };
 const hintBox = { display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, flexWrap: 'wrap', background: 'var(--beige)', border: '1px solid var(--border)', borderRadius: 'var(--radius-md)', padding: '8px 11px', margin: '-2px 0 12px', fontSize: 'var(--fs-sm)', color: 'var(--muted)' };
@@ -707,4 +708,4 @@ const slipCalc = { background: 'var(--surface)', border: '1px solid var(--border
 const detailWrap = { border: '1px solid var(--border)', borderRadius: 'var(--radius-md)', background: 'var(--surface)', padding: 12, marginBottom: 10 };
 const detailHead = { display: 'flex', alignItems: 'center', gap: 6, fontSize: 'var(--fs-sm)', fontWeight: 700, color: 'var(--taupe-dark)', textTransform: 'uppercase', letterSpacing: '0.03em', marginBottom: 8 };
 const detailGrid = { display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: 10 };
-const btnSaveDetail = { border: 0, background: 'var(--coffee)', color: '#fff', borderRadius: 'var(--radius-md)', padding: '9px 16px', fontSize: 'var(--fs-base)', cursor: 'pointer', fontWeight: 700, display: 'inline-flex', alignItems: 'center', gap: 6 };
+const btnSaveDetail = { border: 0, background: 'var(--coffee)', color: 'var(--color-on-primary)', borderRadius: 'var(--radius-md)', padding: '9px 16px', fontSize: 'var(--fs-base)', cursor: 'pointer', fontWeight: 700, display: 'inline-flex', alignItems: 'center', gap: 6 };

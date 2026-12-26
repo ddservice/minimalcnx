@@ -1,15 +1,13 @@
-import Icon from './icon';
+// ช่องตัวเลขสรุป 1 ช่อง ใช้ใน <div className="kpis"> หรือ .fin
+// tone: 'good' | 'bad' — ใส่เฉพาะเมื่อเป็นสถานะจริง (ขาดทุน, มีรายการผิดปกติ) ไม่ใช่เพื่อความสวย
 // delta: { text, tone: 'good'|'bad'|'flat' } — บรรทัดเทียบช่วงก่อนหน้า (ไม่ส่ง = ไม่แสดง)
-export default function Kpi({ icon, label, value, sub, cls, plain, delta }) {
+export default function Kpi({ label, value, sub, tone, delta, className = '' }) {
   return (
-    <div className="kpi">
-      <div className={`kpi-icon${!plain && cls ? ` ${cls}` : ''}`}><Icon name={icon} /></div>
-      <div className="kpi-body">
-        <div className="kpi-label">{label}</div>
-        <div className={`kpi-val${!plain && cls ? ` ${cls}` : ''}`} style={plain ? { fontSize: 'var(--fs-3xl)' } : undefined}>{value}</div>
-        {sub ? <div className="kpi-sub">{sub}</div> : null}
-        {delta ? <div className={`kpi-delta ${delta.tone}`}>{delta.text}</div> : null}
-      </div>
+    <div className={`kpi ${className}`.trim()}>
+      <div className="kpi-label">{label}</div>
+      <div className={`kpi-val${tone ? ` ${tone}` : ''}`}>{value}</div>
+      {sub ? <div className="kpi-sub">{sub}</div> : null}
+      {delta ? <div className={`kpi-delta ${delta.tone}`}>{delta.text}</div> : null}
     </div>
   );
 }

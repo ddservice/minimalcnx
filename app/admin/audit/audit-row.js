@@ -180,4 +180,4 @@ export default function AuditRow({ row, performer }) {
 
 const rowBox = { border: '1px solid var(--border)', borderRadius: 'var(--radius-md)', padding: '10px 12px', background: 'var(--surface)' };
 const summaryStyle = { display: 'flex', alignItems: 'flex-start', gap: 10, flexWrap: 'wrap', cursor: 'pointer', listStyle: 'none' };
-const badge = { color: '#fff', padding: '3px 11px', borderRadius: 'var(--radius-full)', fontSize: 'var(--fs-xs)', fontWeight: 700, flexShrink: 0 };
+const badge = { color: 'var(--color-on-primary)', padding: '3px 11px', borderRadius: 'var(--radius-full)', fontSize: 'var(--fs-xs)', fontWeight: 700, flexShrink: 0 };

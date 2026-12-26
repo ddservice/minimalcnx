@@ -30,7 +30,7 @@ export default async function AdminLoyaltyPage() {
 
   return (
     <AppShell role={role} name={name} isAdmin={isAdmin} allowed={allowed}>
-      <PageHeader icon="ti-building-store" title="ตั้งค่าสาขา / พนักงาน / ของรางวัล">
+      <PageHeader title="ตั้งค่าสาขา / พนักงาน / ของรางวัล">
         <Link className="link-btn" href="/loyalty"><Icon name="ti-gift" /> หน้าสะสมแต้ม</Link>
         <Link className="link-btn" href="/admin"><Icon name="ti-users" /> ผู้ใช้งาน</Link>
       </PageHeader>

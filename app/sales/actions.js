@@ -6,6 +6,7 @@ import { requireCap } from '../../lib/access';
 import { canDeleteOnPage, capsFor } from '../../lib/perms';
 import { salesDateError, canEditExistingSales } from '../../lib/sales-policy';
 import { salesWarnings } from '../../lib/data-quality';
+import { thaiDate } from '../../lib/format';
 
 const num = (v) => {
   const n = Number(v);
@@ -68,7 +69,7 @@ export async function saveSalesAction(input) {
   revalidatePath('/analytics');
   return {
     status: 'ok',
-    message: `บันทึกยอดขายวันที่ ${date} เรียบร้อย (สุทธิ ${payload.net_revenue.toLocaleString('th-TH')} ฿)`,
+    message: `บันทึกยอดขายวันที่ ${thaiDate(date)} เรียบร้อย (สุทธิ ${payload.net_revenue.toLocaleString('th-TH')} ฿)`,
   };
 }
 

@@ -1,5 +1,17 @@
 # Design system and UI gotchas (moved verbatim from CLAUDE.md 2026-10-12)
 
+## Flat, ledger-like look (2026-12-26) — current rules, override anything older below
+
+- **No decoration.** Radius is 2-4px, cards and buttons have a border and no shadow (`--shadow-sm`/`--shadow-md` are `none`; `--shadow-lg` is only for the mobile drawer). No icon circles, no icons in page titles or card headings, no gradients, no emoji. Icons stay in the sidebar and on action buttons.
+- **Green and red mean status only** (loss, error, saved, better/worse than last month). Income, expense and points are plain text. Charts use `--chart-1..4`, `--chart-bar`, `--chart-bar-muted`.
+- **No hard-coded colours in components.** The only literals are in `app/globals.css`, `lib/print-theme.js` (print windows cannot read the page's variables) and `lib/brand.js` (`THEME_COLOR`, `BACKGROUND_COLOR` for meta/manifest; keep them equal to the CSS tokens). Excel ARGB values in `app/export/route.js` are separate.
+- **Figures** sit in one bordered strip, right-aligned, tabular: `.kpis` + `<Kpi label value sub tone delta />` (2 per row on phones, one row from 860px). `Kpi` has no `icon`, `cls` or `plain` any more; `tone` is `good`/`bad`. The home page uses `.fin` (profit, income, expense) then the daily chart and the pending-work list (`.rows`).
+- **Charts:** `components/bar-chart.js` draws HTML bars, so labels stay 12px on phones. The selected bar is read in the card heading, not in a floating tooltip. Days without a record leave a gap.
+- **Dates:** `thaiMonth()`, `thaiMonthShort()`, `thaiDate()` in `lib/format.js` (Buddhist era, own month table so server and browser text match). `DateField` displays them. The pop-up calendar is the browser's own and follows the device language. Stored values are unchanged (`YYYY-MM-DD`, `MM/YYYY`).
+- **Sales form** follows the shop's handwritten slip: cash, transfer, subtotal, Shopee, Grab, LINE MAN, subtotal, total; then counts from the POS slip. Rows use `.slip-row`. Keep this order.
+- **`<DataTable compact>`** is for five-column number tables: two lines per row on phones.
+- **Wording:** plain Thai. No "CDP", "RFM", "Anti-Fraud" or "MoM" on screen; segment names come from `RFM_LABEL` in `lib/rfm.js`.
+
 ## Design system (2026-07-20 redesign — soft/modern, sidebar layout)
 
 **Everything is driven by CSS custom properties defined once at the top of `app/globals.css` (`:root`).** To retheme the whole app, edit values there only — never hardcode a color/radius/shadow in a component.

@@ -26,17 +26,33 @@
   --color-success-bg: #eef6f1;
   --color-danger-bg: #fbeeec;
   --color-info-bg: #eaf1f7;
+  --color-warning: #8a5a1c;
+  --color-warning-bg: #faf3e6;
+  --color-success-border: #c3ddd0;
+  --color-danger-border: #ecc8c3;
+  --color-on-primary: #ffffff;     /* ตัวหนังสือบนพื้นเข้ม */
+  --color-tint: #f4eee6;           /* พื้นเน้นอ่อนๆ เช่น แถบสรุปท้ายฟอร์ม */
+  --focus-ring: 0 0 0 3px rgba(179, 139, 109, .22);
+  --overlay: rgba(36, 29, 22, 0.35);
 
-  /* ── Radius scale — THE lever for "soft vs boxy" ── */
-  --radius-sm: 8px;
-  --radius-md: 12px;
-  --radius-lg: 16px;
+  /* ── กราฟ — โทนเดียวกับแบรนด์ เขียว/แดงสงวนไว้บอกสถานะเท่านั้น ── */
+  --chart-1: #3d2b1f;
+  --chart-2: #b38b6d;
+  --chart-3: #5f717d;
+  --chart-4: #d8c3a5;
+  --chart-bar: #7a5f4a;
+  --chart-bar-muted: #d5cabd;      /* เดือน/วันที่ข้อมูลยังไม่ครบ */
+
+  /* ── Radius scale ── */
+  --radius-sm: 2px;
+  --radius-md: 4px;
+  --radius-lg: 4px;
   --radius-full: 999px;
 
-  /* ── Shadow scale — soft, layered depth instead of hard borders ── */
-  --shadow-sm: 0 1px 2px rgba(36, 29, 22, 0.04), 0 1px 3px rgba(36, 29, 22, 0.03);
-  --shadow-md: 0 6px 16px rgba(36, 29, 22, 0.07), 0 2px 6px rgba(36, 29, 22, 0.04);
-  --shadow-lg: 0 16px 40px rgba(36, 29, 22, 0.12), 0 4px 10px rgba(36, 29, 22, 0.05);
+  /* ── Shadow — ใช้เฉพาะของที่ลอยทับหน้า (เมนูมือถือ) การ์ดและปุ่มใช้เส้นขอบ ── */
+  --shadow-sm: none;
+  --shadow-md: none;
+  --shadow-lg: 0 8px 24px rgba(36, 29, 22, 0.14);
 
   /* ── Type scale — THE lever for "ตัวหนังสือเล็ก/ใหญ่" ทั้งระบบ ──
      ฐาน 14px (ตาราง/เนื้อหา), เล็กสุด 12px, ช่องกรอก 16px (iOS Safari ซูมหน้าจอเองเมื่อโฟกัส
@@ -77,7 +93,7 @@
   --coffee: var(--color-primary);
   --latte: var(--color-accent);
   --gold: var(--color-accent);
-  --cream: #f7f3ee;
+  --cream: var(--color-on-primary);
   --surface: var(--color-surface);
   --surface-2: var(--color-surface-2);
   --bg: var(--color-bg);
@@ -100,7 +116,7 @@ body {
   -webkit-text-size-adjust: 100%;
 }
 
-input, select, textarea { font-family: inherit; }
+button, input, select, textarea { font-family: inherit; }
 input[type="checkbox"] { accent-color: var(--color-primary); width: 16px; height: 16px; }
 /* ตาข่ายกันพลาด: ช่องตัวเลข/เงินทุกช่องควรใช้ <NumberInput> (components/number-input.js) ซึ่งเป็น type="text"
    อยู่แล้ว — แต่ถ้ามี type="number" หลุดเข้ามาใหม่ ให้ซ่อนปุ่มเพิ่ม/ลดไว้ก่อน กันกดพลาด/หมุนลูกกลิ้งเมาส์ */
@@ -165,7 +181,7 @@ input[type="number"]::-webkit-inner-spin-button { -webkit-appearance: none; marg
 }
 .sidebar-link svg { flex-shrink: 0; width: 20px; height: 20px; }
 .sidebar-link:hover { background: var(--color-surface-2); color: var(--color-text); }
-.sidebar-link.active { background: var(--color-primary); color: #fff; }
+.sidebar-link.active { background: var(--color-primary); color: var(--color-on-primary); }
 .sidebar.collapsed .sidebar-link { justify-content: center; padding: 10px; }
 .sidebar.collapsed .sidebar-link span { display: none; }
 
@@ -186,15 +202,10 @@ input[type="number"]::-webkit-inner-spin-button { -webkit-appearance: none; marg
   background: var(--color-surface); border-bottom: 1px solid var(--color-border);
   position: sticky; top: 0; z-index: 80;
 }
-.desktop-topbar-brand { font-size: var(--fs-sm); font-weight: 600; color: var(--color-text-muted); letter-spacing: 0.04em; text-transform: uppercase; }
+.desktop-topbar-brand { font-size: var(--fs-sm); font-weight: 600; color: var(--color-text-muted); }
 .desktop-topbar-user { display: flex; align-items: center; gap: 10px; }
-.desktop-topbar-avatar {
-  width: 30px; height: 30px; border-radius: var(--radius-full); flex-shrink: 0;
-  background: var(--color-primary); color: var(--cream);
-  display: flex; align-items: center; justify-content: center; font-size: var(--fs-base); font-weight: 700;
-}
-.desktop-topbar-name { font-size: var(--fs-base); font-weight: 600; color: var(--color-text); line-height: 1.3; }
-.desktop-topbar-name small { display: block; font-size: var(--fs-xs); font-weight: 500; color: var(--color-text-muted); }
+.desktop-topbar-name { font-size: var(--fs-base); font-weight: 600; color: var(--color-text); }
+.desktop-topbar-name small { margin-left: 8px; font-size: var(--fs-sm); font-weight: 400; color: var(--color-text-muted); }
 @media (min-width: 961px) { .desktop-topbar { display: flex; } }
 
 /* mobile top bar + drawer */
@@ -225,7 +236,7 @@ input[type="number"]::-webkit-inner-spin-button { -webkit-appearance: none; marg
   .sidebar-collapse-btn { display: none; }
   .mobile-topbar { display: flex; }
   .sidebar-overlay {
-    display: block; position: fixed; inset: 0; background: rgba(36, 29, 22, 0.35);
+    display: block; position: fixed; inset: 0; background: var(--overlay);
     z-index: 99; opacity: 0; pointer-events: none; transition: opacity .2s ease;
   }
   .sidebar-overlay.open { opacity: 1; pointer-events: auto; }
@@ -233,63 +244,113 @@ input[type="number"]::-webkit-inner-spin-button { -webkit-appearance: none; marg
 }
 
 /* ================================================================
-   COMPONENTS — all soft/rounded, driven by the tokens above
+   COMPONENTS — driven by the tokens above
    ================================================================ */
 
 /* Cards */
 .card { background: var(--color-surface); border: 1px solid var(--color-border); border-radius: var(--radius-lg); margin-bottom: var(--space-4); overflow: hidden; box-shadow: var(--shadow-sm); }
 .card-head { padding: var(--space-4) var(--space-5); border-bottom: 1px solid var(--color-border); background: var(--color-surface); display: flex; align-items: center; gap: var(--space-3); }
 .card-head svg { width: 18px; height: 18px; color: var(--color-accent); flex-shrink: 0; }
-.card-head h2, .card-head span { font-size: var(--fs-md); font-weight: 600; color: var(--color-text); letter-spacing: 0.01em; }
+.card-head h2, .card-head span { font-size: var(--fs-md); font-weight: 600; color: var(--color-text); }
 .card-body { padding: var(--space-5); }
 
-/* KPI stat tiles — icon badge left, label/value/sub stacked right (denser, more scannable)
-   Fixed column counts per breakpoint instead of auto-fit: auto-fit packs as many columns as
-   physically fit a wide desktop screen (e.g. 5), so a 6th tile on its own dangling last row
-   left 4 empty column-widths of blank space beside it — looked broken/unbalanced. Capping at
-   2/3 columns means dashboard's 6 tiles form two clean rows of 3 no matter how wide the screen is. */
-.kpis { display: grid; grid-template-columns: 1fr; gap: var(--space-4); margin-bottom: var(--space-6); }
-.kpi { display: flex; align-items: flex-start; gap: var(--space-4); background: var(--color-surface); border: 1px solid var(--color-border); border-radius: var(--radius-lg); padding: var(--space-5); box-shadow: var(--shadow-sm); transition: box-shadow .15s, transform .15s; min-width: 0; }
-@media (min-width: 481px) {
-  .kpis { grid-template-columns: repeat(2, 1fr); }
+/* แถบตัวเลขสรุป — กรอบเดียว คั่นด้วยเส้น 1px (ช่องไฟของ grid) ตัวเลขชิดขวา
+   มือถือ 2 ตัวต่อแถว จอกว้างเรียงแถวเดียว · จำนวนคี่บนมือถือ: ช่องสุดท้ายกินเต็มแถว */
+.kpis {
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1px; margin-bottom: var(--space-5);
+  background: var(--color-border); border: 1px solid var(--color-border); border-radius: var(--radius-md); overflow: hidden;
 }
-@media (min-width: 720px) {
-  .kpis { grid-template-columns: repeat(3, 1fr); }
+.kpi { background: var(--color-surface); padding: var(--space-3) var(--space-4); min-width: 0; display: flex; flex-direction: column; }
+.kpi:last-child:nth-child(odd) { grid-column: 1 / -1; }
+@media (min-width: 860px) {
+  .kpis { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); }
+  .kpi { padding: var(--space-4) var(--space-5); }
+  .kpi:last-child:nth-child(odd) { grid-column: auto; }
 }
-.kpi:hover { box-shadow: var(--shadow-md); transform: translateY(-1px); }
-.kpi-icon {
-  width: 42px; height: 42px; border-radius: var(--radius-full); flex-shrink: 0;
-  display: flex; align-items: center; justify-content: center; font-size: 18px;
-  background: var(--color-surface-2); color: var(--color-accent);
-}
-.kpi-icon.green { background: var(--color-success-bg); color: var(--color-success); }
-.kpi-icon.red { background: var(--color-danger-bg); color: var(--color-danger); }
-.kpi-icon.blue { background: var(--color-info-bg); color: var(--color-info); }
-.kpi-body { min-width: 0; flex: 1; }
-.kpi-label { font-size: var(--fs-xs); font-weight: 600; color: var(--color-text-muted); letter-spacing: 0.07em; text-transform: uppercase; margin-bottom: var(--space-2); }
+.kpi-label { font-size: var(--fs-sm); color: var(--color-text-muted); }
 .kpi-val {
-  font-size: clamp(20px, 6vw, 27px); /* ตัวเลขบาทหลักล้านบนจอแคบไม่ล้นการ์ด */
-  font-weight: 700; letter-spacing: -0.02em; font-variant-numeric: tabular-nums;
-  overflow-wrap: break-word; line-height: 1.15;
+  margin-top: auto; padding-top: var(--space-1); text-align: right; font-size: clamp(18px, 5vw, 24px); font-weight: 600;
+  font-variant-numeric: tabular-nums; line-height: 1.3; overflow-wrap: anywhere;
 }
-.kpi-val.green { color: var(--color-success); }
-.kpi-val.red { color: var(--color-danger); }
-.kpi-val.blue { color: var(--color-info); }
-.kpi-sub { font-size: var(--fs-xs); color: var(--color-text-muted); margin-top: var(--space-1); letter-spacing: 0.02em; }
-.kpi-delta { font-size: var(--fs-sm); font-weight: 600; margin-top: var(--space-1); font-variant-numeric: tabular-nums; color: var(--color-text-muted); }
+.kpi-val.good { color: var(--color-success); }
+.kpi-val.bad { color: var(--color-danger); }
+.kpi-sub { font-size: var(--fs-xs); color: var(--color-text-muted); text-align: right; }
+.kpi-delta { font-size: var(--fs-sm); text-align: right; font-variant-numeric: tabular-nums; color: var(--color-text-muted); }
 .kpi-delta.good { color: var(--color-success); }
 .kpi-delta.bad { color: var(--color-danger); }
 
+/* หน้าแรก: กำไร · รายรับ · รายจ่าย */
+.fin {
+  display: grid; grid-template-columns: 1fr 1fr; background: var(--color-surface);
+  border: 1px solid var(--color-border); border-radius: var(--radius-md); margin-bottom: var(--space-5);
+}
+.fin .kpi { background: none; }
+.fin .kpi-val { margin-top: 0; }
+.fin-main { grid-column: 1 / -1; border-bottom: 1px solid var(--color-border); }
+.fin-main .kpi-val { font-size: clamp(28px, 9vw, 40px); line-height: 1.2; }
+.fin > .kpi:last-of-type { border-left: 1px solid var(--color-border); grid-column: auto; }
+.fin-sub {
+  grid-column: 1 / -1; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); margin: 0;
+  border-top: 1px solid var(--color-border); font-size: var(--fs-sm);
+}
+.fin-sub > div { padding: var(--space-2) var(--space-4); display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 var(--space-2); }
+.fin-sub > div + div { border-left: 1px solid var(--color-border); }
+.fin-sub dt { color: var(--color-text-muted); }
+.fin-sub dd { margin: 0 0 0 auto; text-align: right; font-variant-numeric: tabular-nums; font-weight: 600; }
+.fin-sub small { display: block; font-weight: 400; font-size: var(--fs-xs); color: var(--color-text-muted); }
+.fin-note { grid-column: 1 / -1; margin: 0; padding: var(--space-2) var(--space-4); border-top: 1px solid var(--color-border); font-size: var(--fs-xs); color: var(--color-text-muted); }
+@media (min-width: 860px) {
+  .fin { grid-template-columns: 1.5fr 1fr 1fr; }
+  .fin-main { grid-column: auto; border-bottom: 0; }
+  .fin > .kpi + .kpi { border-left: 1px solid var(--color-border); }
+}
+.dash-cols { display: grid; gap: 0 var(--space-5); align-items: start; }
+@media (min-width: 960px) { .dash-cols { grid-template-columns: minmax(0, 2fr) minmax(280px, 1fr); } }
+
+/* รายการแบบเส้นคั่น — งานค้าง, เมนูลัด, อันดับ */
+.rows { list-style: none; margin: 0; padding: 0; }
+.rows > li { padding: var(--space-3) var(--space-5); font-size: var(--fs-base); }
+.rows > li + li { border-top: 1px solid var(--color-border); }
+.rows a.row-link { display: flex; justify-content: space-between; gap: var(--space-3); color: inherit; text-decoration: none; }
+.rows a.row-link:hover { text-decoration: underline; }
+.row-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: var(--space-2); }
+.row-actions .link-btn { padding: 4px 12px; font-variant-numeric: tabular-nums; }
+@media (min-width: 961px) { .quick-links { display: none; } } /* จอใหญ่มีเมนูข้างอยู่แล้ว */
+
+/* กราฟแท่ง (components/bar-chart.js) — แท่งเป็น HTML ตัวหนังสือจึงไม่ย่อตามจอมือถือ */
+.card-head .bars-read { margin-left: auto; font-size: var(--fs-sm); font-weight: 400; color: var(--color-text-muted); font-variant-numeric: tabular-nums; text-align: right; }
+.bars { display: flex; height: 180px; touch-action: pan-y; }
+.bars-col { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; }
+.bars-up, .bars-down { display: flex; justify-content: center; min-height: 0; }
+.bars-up { align-items: flex-end; border-bottom: 1px solid var(--color-border); }
+.bars-down { align-items: flex-start; }
+.bars-bar { width: 72%; max-width: 36px; background: var(--chart-bar); }
+.bars-bar.muted { background: var(--chart-bar-muted); }
+.bars-bar.bad { background: var(--color-danger); }
+.bars-col.on { background: var(--color-surface-2); }
+.bars-col.on .bars-bar { background: var(--color-primary); }
+.bars-col.on .bars-bar.bad { background: var(--color-danger); }
+.bars-ticks { display: flex; margin-top: 4px; font-size: var(--fs-xs); color: var(--color-text-muted); }
+.bars-ticks span { flex: 1 1 0; min-width: 0; display: flex; justify-content: center; white-space: nowrap; }
+
+/* ฟอร์มเรียงตามสลิป: ชื่อซ้าย ช่องกรอกขวา บรรทัดละรายการ */
+.slip-row { display: grid; grid-template-columns: minmax(0, 1fr) min(42%, 200px); gap: var(--space-3); align-items: center; padding: 6px 0; }
+.slip-row + .slip-row { border-top: 1px solid var(--color-border); }
+.slip-row label small { display: block; font-size: var(--fs-xs); color: var(--color-text-muted); }
+.slip-row .input { text-align: right; font-variant-numeric: tabular-nums; }
+.slip-row output { text-align: right; padding: 0 var(--space-3); font-variant-numeric: tabular-nums; font-weight: 600; }
+.slip-row.total { background: var(--color-surface-2); font-weight: 600; margin: 0 calc(var(--space-4) * -1); padding: 8px var(--space-4); }
+
 /* Fields */
 .field { display: flex; flex-direction: column; gap: 6px; }
-.field > label { font-size: var(--fs-sm); font-weight: 500; color: var(--color-text-muted); letter-spacing: 0.02em; }
+.field > label { font-size: var(--fs-sm); font-weight: 500; color: var(--color-text-muted); }
 .input, .field input, .field select {
   font-size: var(--fs-lg); color: var(--color-text); background: var(--color-surface);
   border: 1px solid var(--color-border); border-radius: var(--radius-md); padding: 10px var(--space-3); width: 100%;
   transition: border-color .15s, box-shadow .15s;
 }
 .input:focus, .field input:focus, .field select:focus {
-  border-color: var(--color-accent); outline: none; box-shadow: 0 0 0 3px rgba(179, 139, 109, .18);
+  border-color: var(--color-accent); outline: none; box-shadow: var(--focus-ring);
 }
 .input:disabled, .field input:disabled, .field select:disabled { background: var(--color-surface-2); color: var(--color-text-muted); cursor: not-allowed; }
 
@@ -312,7 +373,7 @@ input[type="number"]::-webkit-inner-spin-button { -webkit-appearance: none; marg
 .date-field.disabled .date-field-display { background: var(--color-surface-2); color: var(--color-text-muted); }
 .date-field.loading { opacity: 0.75; cursor: wait; }
 .date-field.loading .date-field-display { border-color: var(--color-accent); }
-.date-field:focus-within .date-field-display { border-color: var(--color-accent); box-shadow: 0 0 0 3px rgba(179, 139, 109, .18); }
+.date-field:focus-within .date-field-display { border-color: var(--color-accent); box-shadow: var(--focus-ring); }
 
 @keyframes spin {
   from { transform: rotate(0deg); }
@@ -327,17 +388,17 @@ input[type="number"]::-webkit-inner-spin-button { -webkit-appearance: none; marg
 .btn {
   display: inline-flex; align-items: center; justify-content: center; gap: 8px;
   padding: 11px var(--space-5); border: 1px solid transparent; border-radius: var(--radius-md);
-  font-size: var(--fs-md); font-weight: 600; letter-spacing: 0.01em; cursor: pointer;
+  font-size: var(--fs-md); font-weight: 600; cursor: pointer;
   transition: background .15s, box-shadow .15s, transform .1s; text-decoration: none;
 }
 .btn:active { transform: translateY(1px); }
 .btn:disabled { opacity: .5; cursor: default; }
 .btn-coffee { background: var(--color-primary); color: var(--cream); }
 .btn-coffee:hover { background: var(--color-primary-hover); box-shadow: var(--shadow-sm); }
-.btn-gold { background: var(--color-accent); color: #fff; }
+.btn-gold { background: var(--color-accent); color: var(--color-on-primary); }
 .btn-gold:hover { background: var(--color-accent-hover); }
-.btn-ghost { background: var(--color-surface); color: var(--color-text); border-color: var(--color-border); }
-.btn-ghost:hover { background: var(--color-surface-2); }
+.btn-ghost, .btn-secondary { background: var(--color-surface); color: var(--color-text); border-color: var(--color-border); }
+.btn-ghost:hover, .btn-secondary:hover { background: var(--color-surface-2); }
 .btn-danger { background: var(--color-danger-bg); color: var(--color-danger); border-color: transparent; }
 .btn-full { width: 100%; }
 
@@ -346,7 +407,7 @@ input[type="number"]::-webkit-inner-spin-button { -webkit-appearance: none; marg
   display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); flex-wrap: wrap;
   padding: var(--space-4) var(--space-5); border-radius: var(--radius-lg); border: 1px solid var(--color-accent); background: var(--color-surface-2);
 }
-.chip { display: inline-block; color: #fff; padding: 3px 10px; border-radius: var(--radius-full); font-size: var(--fs-xs); font-weight: 600; letter-spacing: 0.03em; }
+.chip { display: inline-block; color: var(--color-on-primary); padding: 3px 10px; border-radius: var(--radius-full); font-size: var(--fs-xs); font-weight: 600; }
 .link-btn {
   display: inline-flex; align-items: center; gap: 6px;
   background: var(--color-surface); border: 1px solid var(--color-border); border-radius: var(--radius-md);
@@ -381,13 +442,13 @@ input[type="number"]::-webkit-inner-spin-button { -webkit-appearance: none; marg
 .perm-pill:hover { background: var(--color-surface-2); color: var(--color-text); }
 .perm-pill.on-none { background: var(--color-surface-2); color: var(--color-text-muted); border-color: var(--color-border); }
 .perm-pill.on-view { background: var(--color-info-bg); color: var(--color-info); border-color: transparent; }
-.perm-pill.on-create { background: #f5ede3; color: var(--color-primary); border-color: transparent; }
+.perm-pill.on-create { background: var(--color-tint); color: var(--color-primary); border-color: transparent; }
 .perm-pill.on-edit { background: var(--color-success-bg); color: var(--color-success); border-color: transparent; }
 .perm-pill:disabled { opacity: .45; cursor: not-allowed; }
 
 /* Login */
 .center { min-height: 100dvh; display: grid; place-items: center; padding: var(--space-5); background: var(--color-bg); }
-.login-card { background: var(--color-surface); border: 1px solid var(--color-border); border-radius: var(--radius-lg); padding: var(--space-8) var(--space-6); width: 100%; max-width: 380px; box-shadow: var(--shadow-lg); }
+.login-card { background: var(--color-surface); border: 1px solid var(--color-border); border-radius: var(--radius-lg); padding: var(--space-8) var(--space-6); width: 100%; max-width: 380px; }
 
 /* legacy alias kept for a couple of older pages that still reference .wrap */
 .wrap { max-width: var(--container-max); margin: 0 auto; padding: var(--space-6) var(--space-5) 64px; }
@@ -399,8 +460,8 @@ input[type="number"]::-webkit-inner-spin-button { -webkit-appearance: none; marg
 .rtable-wrap { width: 100%; overflow-x: auto; border-radius: var(--radius-lg); }
 .rtable { width: 100%; border-collapse: collapse; font-size: var(--fs-base); background: var(--color-surface); }
 .rtable th {
-  text-align: left; padding: var(--space-3) var(--space-4); font-size: var(--fs-xs); font-weight: 700;
-  text-transform: uppercase; letter-spacing: 0.05em; color: var(--color-text-muted);
+  text-align: left; padding: var(--space-3) var(--space-4); font-size: var(--fs-xs); font-weight: 600;
+  color: var(--color-text-muted);
   border-bottom: 1px solid var(--color-border); white-space: nowrap;
 }
 .rtable td { padding: var(--space-3) var(--space-4); border-bottom: 1px solid var(--color-border); font-variant-numeric: tabular-nums; }
@@ -414,15 +475,19 @@ input[type="number"]::-webkit-inner-spin-button { -webkit-appearance: none; marg
   .rtable thead { display: none; }
   .rtable, .rtable tbody, .rtable tr, .rtable td { display: block; width: 100%; }
   .rtable tr {
-    border: 1px solid var(--color-border); border-radius: var(--radius-md);
-    margin-bottom: var(--space-3); padding: var(--space-1) var(--space-4);
-    box-shadow: var(--shadow-sm); background: var(--color-surface);
+    border-bottom: 1px solid var(--color-border); padding: var(--space-2) 0; background: var(--color-surface);
   }
   .rtable td {
-    border: none; padding: var(--space-2) 0; display: flex; align-items: baseline;
+    border: none; padding: 3px 0; display: flex; align-items: baseline;
     justify-content: space-between; gap: var(--space-3); text-align: right;
   }
-  .rtable td + td { border-top: 1px dashed var(--color-border); }
+  .rtable tbody tr:last-child { border-bottom: 0; }
+  /* compact: ตาราง 5 ช่อง — บรรทัดบนคือช่องแรก (ชื่อ) กับช่องสุดท้าย บรรทัดล่างคือตัวเลข 3 ช่องกลาง */
+  .rtable.compact tr { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0 var(--space-3); }
+  .rtable.compact td { flex-direction: column; align-items: flex-end; justify-content: flex-start; gap: 0; width: auto; }
+  .rtable.compact td:first-child { grid-column: 1 / 3; align-items: flex-start; }
+  .rtable.compact td:last-child { grid-row: 1; grid-column: 3; }
+  .rtable.compact td:first-child::before { content: none; }
   .rtable td::before {
     content: attr(data-label); font-size: var(--fs-xs); font-weight: 600; color: var(--color-text-muted);
     text-align: left; flex-shrink: 0;
