@@ -1,13 +1,12 @@
 import { fmtMoney } from '../../lib/format';
 
-// สัดส่วนรายจ่าย — categorical 4 หมวด (stacked bar) สีจาก --chart-1..4
-// สีใกล้กันในบางจอ จึงมีชื่อหมวด + % กำกับเสมอ
+// สัดส่วนรายจ่าย — categorical 4 หมวด (stacked bar) สีประจำหมวดจาก --cat-*
 // อ่านข้อมูลอย่างเดียว ไม่แก้ DB
 const SEGMENTS = [
-  { key: 'mat', label: 'วัตถุดิบ', color: 'var(--chart-1)' },
-  { key: 'bak', label: 'ขนม', color: 'var(--chart-2)' },
-  { key: 'misc', label: 'จิปาถะ', color: 'var(--chart-3)' },
-  { key: 'opex', label: 'ค่าดำเนินการ', color: 'var(--chart-4)' },
+  { key: 'mat', label: 'วัตถุดิบ', color: 'var(--cat-mat)' },
+  { key: 'bak', label: 'ขนม', color: 'var(--cat-bak)' },
+  { key: 'misc', label: 'จิปาถะ', color: 'var(--cat-misc)' },
+  { key: 'opex', label: 'ค่าดำเนินการ', color: 'var(--cat-opex)' },
 ];
 
 export default function ExpenseChart({ mat, bak, misc, opex }) {

@@ -555,7 +555,7 @@ export default function OpexForm({ monthInput, monthLabel, existing, income = 0,
       <div style={{ ...card, background: 'var(--color-tint)', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 10 }}>
         <div>
           <div style={{ fontSize: 'var(--fs-sm)', color: 'var(--muted)' }}>ยอดรวมค่าดำเนินการทั้งหมด</div>
-          <div style={{ fontSize: 26, fontWeight: 700, color: 'var(--coffee)' }}>{fmt(grand)} ฿</div>
+          <div style={{ fontSize: 26, fontWeight: 700, color: 'var(--money-expense)' }}>{fmt(grand)} ฿</div>
         </div>
         {canSave && (
           <button type="submit" style={btnSave} disabled={isPending}>
@@ -583,7 +583,7 @@ function Section({ title, total, children }) {
     <div style={card}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
         <h2 style={{ margin: 0, fontSize: 'var(--fs-lg)' }}>{title}</h2>
-        <span style={{ fontSize: 'var(--fs-base)', color: 'var(--muted)' }}>รวม <strong style={{ color: 'var(--coffee)' }}>{fmt(total)} ฿</strong></span>
+        <span style={{ fontSize: 'var(--fs-base)', color: 'var(--muted)' }}>รวม <strong style={{ color: 'var(--money-expense)' }}>{fmt(total)} ฿</strong></span>
       </div>
       {children}
     </div>

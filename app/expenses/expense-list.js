@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation';
 import { fmtMoney } from '../../lib/format';
 import { hasVat } from '../../lib/cost-prices';
 import NumberInput from '../../components/number-input';
-import { PAYMENT_METHODS, EXPENSE_CATEGORIES } from '../../lib/expense-categories';
+import { PAYMENT_METHODS, EXPENSE_CATEGORIES, categoryKey } from '../../lib/expense-categories';
 import { updateExpenseAction, deleteExpenseAction } from './actions';
 import ExpenseDocuments from './expense-documents';
 
@@ -40,7 +40,7 @@ export default function ExpenseList({ rows, date, canEdit = false, canDelete = f
             )}
           </div>
           <div style={{ textAlign: 'right', marginTop: 12, fontSize: 'var(--fs-md)' }}>
-            รวมทั้งหมด (ทุกหมวด): <strong style={{ color: 'var(--coffee)' }}>{fmtMoney(sum)} ฿</strong>
+            รวมทั้งหมด (ทุกหมวด): <strong style={{ color: 'var(--money-expense)' }}>{fmtMoney(sum)} ฿</strong>
           </div>
         </>
       )}
@@ -64,7 +64,7 @@ function ViewRow({ row, onEdit, onMsg, canDelete, docs, canManageDocuments, atta
       <div style={{ flex: '1 1 auto', minWidth: 0 }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
           <span style={{ fontWeight: 600, fontSize: 'var(--fs-md)' }}>{row.item_name}</span>
-          <span style={catBadge}>{CATEGORY_LABEL[row.category] || row.category}</span>
+          <span className={`cat ${categoryKey(row.category)}`}>{CATEGORY_LABEL[row.category] || row.category}</span>
         </div>
         <div style={{ fontSize: 'var(--fs-sm)', color: 'var(--muted)' }}>
           {row.subcategory ? `${row.subcategory} · ` : ''}
@@ -125,7 +125,7 @@ function EditRow({ row, onDone, onMsg }) {
         <label style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 'var(--fs-base)', cursor: 'pointer' }}>
           <input type="checkbox" checked={f.vat} onChange={(e) => setF({ ...f, vat: e.target.checked })} /> VAT 7%
         </label>
-        <div style={{ fontSize: 'var(--fs-base)' }}>รวม: <strong style={{ color: 'var(--coffee)' }}>{fmtMoney(total)} ฿</strong></div>
+        <div style={{ fontSize: 'var(--fs-base)' }}>รวม: <strong style={{ color: 'var(--money-expense)' }}>{fmtMoney(total)} ฿</strong></div>
         <div style={{ display: 'flex', gap: 6 }}>
           <button type="button" style={btnPrimary} onClick={onSave} disabled={isPending}>บันทึก</button>
           <button type="button" style={btnGhost} onClick={onDone}>ยกเลิก</button>
@@ -142,4 +142,3 @@ const btnBase = { border: 0, borderRadius: 'var(--radius-md)', padding: '6px 12p
 const btnGhost = { ...btnBase, background: 'var(--color-tint)', color: 'var(--coffee)' };
 const btnDanger = { ...btnBase, background: 'var(--color-danger-bg)', color: 'var(--danger)' };
 const btnPrimary = { ...btnBase, background: 'var(--coffee)', color: 'var(--color-on-primary)' };
-const catBadge = { fontSize: 'var(--fs-xs)', color: 'var(--coffee)', background: 'var(--color-tint)', borderRadius: 'var(--radius-full)', padding: '2px 8px', fontWeight: 600 };

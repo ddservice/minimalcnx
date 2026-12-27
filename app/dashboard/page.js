@@ -106,12 +106,12 @@ export default async function DashboardPage({ searchParams }) {
           className="fin-main"
           label={incomplete ? 'กำไรเบื้องต้น (บาท)' : profit >= 0 ? 'กำไรสุทธิ (บาท)' : 'ขาดทุนสุทธิ (บาท)'}
           value={fmtMoney(profit)}
-          tone={!incomplete && profit < 0 ? 'bad' : undefined}
+          tone={incomplete ? 'warn' : profit < 0 ? 'bad' : 'good'}
           sub={incomplete ? 'ข้อมูลยังไม่ครบ อย่าเพิ่งใช้ตัดสินใจ' : undefined}
           delta={canCompareCost && bahtDelta(profit, prev.profit)}
         />
-        <Kpi label="รายรับ หลังหัก GP (บาท)" value={fmtMoney(income)} delta={prev && pctDelta(income, prev.income, 'up')} />
-        <Kpi label="รายจ่าย (บาท)" value={fmtMoney(totalExp)} delta={canCompareCost && pctDelta(totalExp, prev.totalExp, 'down')} />
+        <Kpi tone="income" label="รายรับ หลังหัก GP (บาท)" value={fmtMoney(income)} delta={prev && pctDelta(income, prev.income, 'up')} />
+        <Kpi tone="expense" label="รายจ่าย (บาท)" value={fmtMoney(totalExp)} delta={canCompareCost && pctDelta(totalExp, prev.totalExp, 'down')} />
         <dl className="fin-sub">
           <SubFigure label="แก้ว" value={totalCups} delta={prev && pctDelta(totalCups, prev.totalCups, 'up')} />
           <SubFigure label="ขนม" value={pastryPieces} delta={prev && pctDelta(pastryPieces, prev.pastryPieces, 'up')} />

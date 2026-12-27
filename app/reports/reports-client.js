@@ -6,7 +6,7 @@ import AppShell from '../../components/app-shell';
 import PageHeader from '../../components/page-header';
 import { fmtMoney, thaiMonth } from '../../lib/format';
 import { monthInputToLabel, computeEffectiveOpex } from '../../lib/opex';
-import { EXPENSE_CATEGORIES } from '../../lib/expense-categories';
+import { EXPENSE_CATEGORIES, categoryKey } from '../../lib/expense-categories';
 import RevenueChart from './revenue-chart';
 import ExpenseChart from './expense-chart';
 import DataTable from '../../components/data-table';
@@ -115,16 +115,16 @@ export default function ReportsClient({ initialMonth, initialData, role, name, i
   const daysRecorded = sales.length;
 
   const expRows = [
-    { label: 'ต้นทุนวัตถุดิบ', v: matTotal },
-    { label: 'ต้นทุนขนม', v: bakTotal },
-    { label: 'รายจ่ายจิปาถะ', v: miscTotal },
-    { label: 'ค่าดำเนินการ', v: opexTotal },
+    { label: 'ต้นทุนวัตถุดิบ', cat: 'mat', v: matTotal },
+    { label: 'ต้นทุนขนม', cat: 'bak', v: bakTotal },
+    { label: 'รายจ่ายจิปาถะ', cat: 'misc', v: miscTotal },
+    { label: 'ค่าดำเนินการ', cat: 'opex', v: opexTotal },
     { label: 'รวมรายจ่าย', v: totalExp, total: true },
   ];
   const expCols = [
-    { key: 'label', label: 'หมวด', render: (r) => <span style={{ fontWeight: r.total ? 700 : 400 }}>{r.label}</span> },
+    { key: 'label', label: 'หมวด', render: (r) => <span style={{ fontWeight: r.total ? 700 : 400 }}>{r.cat && <span className={`dot ${r.cat}`} />}{r.label}</span> },
     { key: 'v', label: 'จำนวนเงิน', align: 'right', render: (r) => (
-      <strong style={{ fontWeight: r.total ? 700 : 600, color: r.total ? 'var(--danger)' : 'var(--text)' }}>{fmtMoney(r.v)} ฿</strong>
+      <strong style={{ fontWeight: r.total ? 700 : 600, color: r.total ? 'var(--money-expense)' : 'var(--text)' }}>{fmtMoney(r.v)} ฿</strong>
     ) },
   ];
 
@@ -176,7 +176,7 @@ export default function ReportsClient({ initialMonth, initialData, role, name, i
 
   const itemCols = [
     { key: 'date', label: 'วันที่' },
-    { key: 'category', label: 'หมวด', render: (r) => catLabel[r.category] || r.category },
+    { key: 'category', label: 'หมวด', render: (r) => <span className={`cat ${categoryKey(r.category)}`}>{catLabel[r.category] || r.category}</span> },
     { key: 'item_name', label: 'รายการ' },
     { key: 'subcategory', label: 'ผู้ขาย/ซัพพลายเออร์', render: (r) => r.subcategory || '—' },
     { key: 'quantity', label: 'จำนวน', align: 'right', render: (r) => `${fmtMoney(r.quantity)} ${r.unit || ''}` },
@@ -229,9 +229,9 @@ export default function ReportsClient({ initialMonth, initialData, role, name, i
       )}
 
       <div className="kpis">
-        <Kpi label="รายรับสุทธิ (หัก GP)" value={fmtMoney(income)} sub="บาท" />
-        <Kpi label="รายจ่ายรวม" value={fmtMoney(totalExp)} sub="บาท" />
-        <Kpi label={gaps.length ? 'กำไรเบื้องต้น' : profit >= 0 ? 'กำไรสุทธิ' : 'ขาดทุนสุทธิ'} value={fmtMoney(profit)} sub={gaps.length ? 'ข้อมูลยังไม่ครบ' : 'บาท'} tone={!gaps.length && profit < 0 ? 'bad' : undefined} />
+        <Kpi tone="income" label="รายรับสุทธิ (หัก GP)" value={fmtMoney(income)} sub="บาท" />
+        <Kpi tone="expense" label="รายจ่ายรวม" value={fmtMoney(totalExp)} sub="บาท" />
+        <Kpi label={gaps.length ? 'กำไรเบื้องต้น' : profit >= 0 ? 'กำไรสุทธิ' : 'ขาดทุนสุทธิ'} value={fmtMoney(profit)} sub={gaps.length ? 'ข้อมูลยังไม่ครบ' : 'บาท'} tone={gaps.length ? 'warn' : profit < 0 ? 'bad' : 'good'} />
       </div>
 
       <RevenueChart sales={sales} />

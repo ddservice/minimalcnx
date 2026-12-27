@@ -1,5 +1,13 @@
 # Feature status, history, incident notes (moved verbatim from CLAUDE.md 2026-10-12)
 
+## Bill analysis `/analytics/bills` (2026-12-28)
+
+- Reads the Wongnai "รายละเอียดบิล" `.xlsx` **in the browser** (`lib/pos-bills.js`, pure). Nothing is uploaded or stored; the page only asks the server for `sales_daily` of the same dates. The parser picks named columns only: never add customer name, phone or `โต๊ะ` (that column holds LINE MAN customer names).
+- Daily check: free cups are keyed in the POS at full price, so storefront bills should exceed the recorded cash + transfer by free cups × average cup price. Within 100 baht counts as a match (more when there are many free cups). Neighbouring days that are short and over by about the same amount are reported as swapped. The file has no Shopee or Grab.
+- Wrong day: nothing recorded matches that day's bills, but at least two of cash, transfer, LINE MAN and bakery pieces match a day within 7 days.
+- Wongnai sometimes exports storefront bills as 01/01/1970. They are assigned only when exactly one day in the range lost more than half its usual storefront sales; otherwise the page says how much was left out.
+- Slow menus: under 2 per week, counted from the first sale in the file. Toppings, water and give-aways are not menus.
+
 ## Cost prices (2026-12-28)
 
 `/analytics/prices` (gate `/analytics`, linked from Analytics and Expenses) shows which materials and bakery items went up or down over 3/6/12 months, with a step chart per item. Rules live in `lib/cost-prices.js` (pinned by `tests/cost-prices.test.mjs`).

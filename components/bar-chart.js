@@ -3,8 +3,9 @@ import { useState } from 'react';
 import { fmtMoney } from '../lib/format';
 
 // กราฟแท่งชุดเดียว รองรับค่าติดลบ — แตะ/ชี้แท่งแล้วอ่านค่าที่หัวกราฟ (ไม่มี tooltip ลอยบังแท่งบนมือถือ)
+// tone: 'income' (น้ำเงิน) | 'profit' (เขียว/แดง)
 // items: [{ key, name, tick, value (null = ไม่มีข้อมูล), muted, note }]
-export default function BarChart({ title, items, summary }) {
+export default function BarChart({ title, items, summary, tone = 'income' }) {
   const [active, setActive] = useState(null);
   if (!items?.length) return null;
 
@@ -21,7 +22,7 @@ export default function BarChart({ title, items, summary }) {
     <div className="card">
       <div className="card-head"><h2>{title}</h2><span className="bars-read" aria-live="polite">{read}</span></div>
       <div className="card-body">
-        <div className="bars" role="img" aria-label={`กราฟ${title}`} onPointerLeave={() => setActive(null)}>
+        <div className={`bars ${tone}`} role="img" aria-label={`กราฟ${title}`} onPointerLeave={() => setActive(null)}>
           {items.map((d) => {
             const v = Number(d.value) || 0;
             const bar = <div className={`bars-bar${v < 0 ? ' bad' : d.muted ? ' muted' : ''}`} style={{ height: `${v >= 0 ? (max ? (v / max) * 100 : 0) : (v / min) * 100}%` }} />;

@@ -12,36 +12,59 @@
   --color-accent-hover: #8a6a52;
 
   /* ── Neutrals ── */
-  --color-bg: #f5f3ef;             /* page canvas */
+  --color-bg: #f3f5f7;             /* page canvas */
   --color-surface: #ffffff;        /* card / panel surface */
-  --color-surface-2: #faf8f5;      /* nested surface (subtle contrast, not another border) */
-  --color-border: #eae5dc;         /* soft, low-contrast hairline */
-  --color-text: #241d16;           /* primary text (soft near-black, never pure #000) */
-  --color-text-muted: #7d766c;     /* secondary / label text */
+  --color-surface-2: #f7f8fa;      /* nested surface (subtle contrast, not another border) */
+  --color-border: #dfe3e8;         /* soft, low-contrast hairline */
+  --color-text: #1d232b;           /* primary text (soft near-black, never pure #000) */
+  --color-text-muted: #626b76;     /* secondary / label text */
 
   /* ── Semantic (status) ── */
-  --color-success: #2e6e52;
-  --color-danger: #b23a2e;
-  --color-info: #2e5a88;
-  --color-success-bg: #eef6f1;
-  --color-danger-bg: #fbeeec;
-  --color-info-bg: #eaf1f7;
-  --color-warning: #8a5a1c;
-  --color-warning-bg: #faf3e6;
+  --color-success: #23704c;
+  --color-danger: #b3261e;
+  --color-info: #1f5f9e;
+  --color-success-bg: #e9f4ee;
+  --color-danger-bg: #fdeceb;
+  --color-info-bg: #eaf2fa;
+  --color-warning: #855300;
+  --color-warning-bg: #fdf5e2;
   --color-success-border: #c3ddd0;
   --color-danger-border: #ecc8c3;
   --color-on-primary: #ffffff;     /* ตัวหนังสือบนพื้นเข้ม */
-  --color-tint: #f4eee6;           /* พื้นเน้นอ่อนๆ เช่น แถบสรุปท้ายฟอร์ม */
+  --color-tint: #eef1f5;           /* พื้นเน้นอ่อนๆ เช่น แถบสรุปท้ายฟอร์ม */
   --focus-ring: 0 0 0 3px rgba(179, 139, 109, .22);
   --overlay: rgba(36, 29, 22, 0.35);
 
-  /* ── กราฟ — โทนเดียวกับแบรนด์ เขียว/แดงสงวนไว้บอกสถานะเท่านั้น ── */
-  --chart-1: #3d2b1f;
-  --chart-2: #b38b6d;
-  --chart-3: #5f717d;
-  --chart-4: #d8c3a5;
-  --chart-bar: #7a5f4a;
-  --chart-bar-muted: #d5cabd;      /* เดือน/วันที่ข้อมูลยังไม่ครบ */
+  --color-warning-border: #ecd29a;
+
+  /* ── สีตามความหมายของเงิน — ใช้สีเดียวกันทุกหน้า ทั้งตัวเลขและกราฟ ──
+     รายรับ = น้ำเงิน · รายจ่าย = ส้มอิฐ · กำไร = เขียว · ขาดทุน = แดง · ยังไม่ครบ/ต้องตรวจ = เหลืองเข้ม */
+  --money-income: var(--color-info);
+  --money-expense: #a94a12;
+  --money-profit: var(--color-success);
+  --money-loss: var(--color-danger);
+  --bar-income: #2b6cb0;
+  --bar-expense: #c2571a;
+  --bar-profit: #2f855a;
+  --bar-profit-muted: #b5d6c4;     /* เดือนที่ข้อมูลยังไม่ครบ */
+
+  /* ── หมวดรายจ่าย — สีประจำหมวด ผ่านตัวตรวจตาบอดสีเมื่อเรียงตามลำดับนี้ มีชื่อกำกับเสมอ ── */
+  --cat-mat: #c2571a;   --cat-mat-ink: #a94a12;  --cat-mat-bg: #fbefe7;
+  --cat-bak: #d9a01e;   --cat-bak-ink: #7d5800;  --cat-bak-bg: #fcf4de;
+  --cat-misc: #d0699f;  --cat-misc-ink: #9c3a6c; --cat-misc-bg: #fbeef5;
+  --cat-opex: #6b4fa8;  --cat-opex-ink: #5a4a9c; --cat-opex-bg: #f0edf9;
+
+  /* ── ช่องทางขาย (จุดสีหน้าชื่อช่อง) ── */
+  --ch-cash: #2f855a;
+  --ch-transfer: #2b6cb0;
+  --ch-shopee: #d9572b;
+  --ch-grab: #0f9d58;
+  --ch-lineman: #7a5bc0;
+
+  /* ── กราฟเทียบสองชุด ── */
+  --chart-1: #2b6cb0;
+  --chart-2: #c2571a;
+  --chart-bar: var(--bar-expense);
 
   /* ── Radius scale ── */
   --radius-sm: 2px;
@@ -274,6 +297,23 @@ input[type="number"]::-webkit-inner-spin-button { -webkit-appearance: none; marg
 }
 .kpi-val.good { color: var(--color-success); }
 .kpi-val.bad { color: var(--color-danger); }
+.kpi-val.warn { color: var(--color-warning); }
+.kpi-val.income, .money-income { color: var(--money-income); }
+.kpi-val.expense, .money-expense { color: var(--money-expense); }
+.money-profit { color: var(--money-profit); }
+.money-loss { color: var(--money-loss); }
+
+/* จุดสีหน้าชื่อ (ช่องทางขาย, หมวดรายจ่าย) และป้ายหมวด */
+.dot { display: inline-block; width: 10px; height: 10px; border-radius: var(--radius-sm); margin-right: var(--space-2); flex-shrink: 0; }
+.dot.mat { background: var(--cat-mat); } .dot.bak { background: var(--cat-bak); }
+.dot.misc { background: var(--cat-misc); } .dot.opex { background: var(--cat-opex); }
+.dot.cash { background: var(--ch-cash); } .dot.transfer { background: var(--ch-transfer); }
+.dot.shopee { background: var(--ch-shopee); } .dot.grab { background: var(--ch-grab); } .dot.lineman { background: var(--ch-lineman); }
+.cat { display: inline-block; padding: 1px 8px; border-radius: var(--radius-sm); font-size: var(--fs-xs); font-weight: 600; white-space: nowrap; background: var(--color-tint); }
+.cat.mat { color: var(--cat-mat-ink); background: var(--cat-mat-bg); }
+.cat.bak { color: var(--cat-bak-ink); background: var(--cat-bak-bg); }
+.cat.misc { color: var(--cat-misc-ink); background: var(--cat-misc-bg); }
+.cat.opex { color: var(--cat-opex-ink); background: var(--cat-opex-bg); }
 .kpi-sub { font-size: var(--fs-xs); color: var(--color-text-muted); text-align: right; }
 .kpi-delta { font-size: var(--fs-sm); text-align: right; font-variant-numeric: tabular-nums; color: var(--color-text-muted); }
 .kpi-delta.good { color: var(--color-success); }
@@ -324,12 +364,12 @@ input[type="number"]::-webkit-inner-spin-button { -webkit-appearance: none; marg
 .bars-up, .bars-down { display: flex; justify-content: center; min-height: 0; }
 .bars-up { align-items: flex-end; border-bottom: 1px solid var(--color-border); }
 .bars-down { align-items: flex-start; }
-.bars-bar { width: 72%; max-width: 36px; background: var(--chart-bar); }
-.bars-bar.muted { background: var(--chart-bar-muted); }
-.bars-bar.bad { background: var(--color-danger); }
+.bars-bar { width: 72%; max-width: 36px; background: var(--bar-income); }
+.bars.profit .bars-bar { background: var(--bar-profit); }
+.bars.profit .bars-bar.muted { background: var(--bar-profit-muted); }
+.bars .bars-bar.bad { background: var(--color-danger); }
 .bars-col.on { background: var(--color-surface-2); }
-.bars-col.on .bars-bar { background: var(--color-primary); }
-.bars-col.on .bars-bar.bad { background: var(--color-danger); }
+.bars-col.on .bars-bar { filter: brightness(.8); }
 .bars-ticks { display: flex; margin-top: 4px; font-size: var(--fs-xs); color: var(--color-text-muted); }
 .bars-ticks span { flex: 1 1 0; min-width: 0; display: flex; justify-content: center; white-space: nowrap; }
 
@@ -420,16 +460,33 @@ input[type="number"]::-webkit-inner-spin-button { -webkit-appearance: none; marg
 .data-alert {
   display: flex; align-items: flex-start; gap: var(--space-3);
   padding: var(--space-3) var(--space-4); margin-bottom: var(--space-4);
-  background: var(--color-surface); border: 1px solid var(--color-accent); border-radius: var(--radius-md);
+  background: var(--color-warning-bg); border: 1px solid var(--color-warning-border); border-radius: var(--radius-md);
   font-size: var(--fs-base);
 }
-.data-alert > svg { flex-shrink: 0; width: 18px; height: 18px; margin-top: 2px; color: var(--color-accent-hover); }
+.data-alert > svg { flex-shrink: 0; width: 18px; height: 18px; margin-top: 2px; color: var(--color-warning); }
 .data-alert > div { min-width: 0; flex: 1; }
 .data-alert p { margin: 2px 0 0; color: var(--color-text-muted); font-size: var(--fs-sm); }
 .data-alert ul { margin: 4px 0 0; padding-left: 18px; }
 .data-alert-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: var(--space-2); }
 .data-alert-actions .link-btn { padding: 4px 12px; }
 .price-alert { margin: var(--space-3) 0 0; }
+
+/* วิเคราะห์บิล (/analytics/bills) */
+.bills-file { margin-bottom: var(--space-4); }
+.bills-file .card-body { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-3); }
+.bills-file p { margin: 2px 0 0; font-size: var(--fs-sm); }
+.bills-tabs { margin-bottom: var(--space-4); }
+.bills-note { margin: var(--space-3) 0 0; font-size: var(--fs-sm); }
+.bills-more { margin-top: var(--space-3); }
+.bills-date { color: inherit; text-underline-offset: 3px; text-decoration-color: var(--color-text-muted); }
+.bills-result { display: inline-flex; flex-direction: column; gap: 2px; }
+.bills-result .bad { color: var(--color-danger); }
+.bills-result .warn { color: var(--color-warning); }
+.bills-result .good { color: var(--color-success); }
+.heat { width: 100%; table-layout: fixed; border-collapse: separate; border-spacing: 2px; font-size: var(--fs-sm); font-variant-numeric: tabular-nums; }
+.heat th { padding: 6px 0; font-weight: 400; color: var(--color-text-muted); }
+.heat td { padding: 8px 0; text-align: center; background: color-mix(in srgb, var(--bar-income) var(--p), var(--color-surface-2)); }
+.heat td.deep { color: var(--color-on-primary); }
 
 /* ราคาต้นทุน (/analytics/prices) */
 .price-tools { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-bottom: var(--space-4); }
@@ -465,7 +522,7 @@ input[type="number"]::-webkit-inner-spin-button { -webkit-appearance: none; marg
   background: var(--chart-bar); box-shadow: 0 0 0 2px var(--color-surface);
 }
 .pline-dot.flag { background: var(--color-surface); border: 2px solid var(--color-danger); }
-.pline-dot.on { background: var(--color-primary); transform: scale(1.4); }
+.pline-dot.on { filter: brightness(.75); transform: scale(1.4); }
 .pline-x { grid-column: 2; display: flex; justify-content: space-between; font-size: var(--fs-xs); color: var(--color-text-muted); }
 .pline-read { grid-column: 1 / -1; min-height: 1.5em; font-size: var(--fs-sm); font-variant-numeric: tabular-nums; }
 
@@ -524,7 +581,7 @@ input[type="number"]::-webkit-inner-spin-button { -webkit-appearance: none; marg
   /* compact: ตาราง 5 ช่อง — บรรทัดบนคือช่องแรก (ชื่อ) กับช่องสุดท้าย บรรทัดล่างคือตัวเลข 3 ช่องกลาง */
   .rtable.compact tr { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0 var(--space-3); }
   .rtable.compact td { flex-direction: column; align-items: flex-end; justify-content: flex-start; gap: 0; width: auto; }
-  .rtable.compact td:first-child { grid-column: 1 / 3; align-items: flex-start; }
+  .rtable.compact td:first-child { grid-column: 1 / 3; align-items: flex-start; text-align: left; }
   .rtable.compact td:last-child { grid-row: 1; grid-column: 3; }
   .rtable.compact td:first-child::before { content: none; }
   .rtable td::before {

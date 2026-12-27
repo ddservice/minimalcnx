@@ -220,7 +220,7 @@ export default function ExpenseForm({ date, category, catalog = [], onCategory }
           </div>
           <PriceWarning row={r} date={date} category={category} catalog={catalog} />
           <div style={{ textAlign: 'right', marginTop: 8, fontSize: 'var(--fs-base)' }}>
-            รวม: <strong style={{ color: 'var(--coffee)' }}>{fmt(rowTotal(r))} ฿</strong>
+            รวม: <strong style={{ color: 'var(--money-expense)' }}>{fmt(rowTotal(r))} ฿</strong>
             {r.vat && <span style={{ color: 'var(--muted)', fontSize: 'var(--fs-xs)' }}> (รวม VAT)</span>}
           </div>
         </div>
@@ -232,7 +232,7 @@ export default function ExpenseForm({ date, category, catalog = [], onCategory }
       <div style={{ ...card, background: 'var(--color-tint)', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 10 }}>
         <div>
           <div style={{ fontSize: 'var(--fs-sm)', color: 'var(--muted)' }}>ยอดรวมที่จะบันทึก</div>
-          <div style={{ fontSize: 26, fontWeight: 700, color: 'var(--coffee)' }}>{fmt(grand)} ฿</div>
+          <div style={{ fontSize: 26, fontWeight: 700, color: 'var(--money-expense)' }}>{fmt(grand)} ฿</div>
         </div>
         <button type="submit" style={btnSave} disabled={saving || isPending}>
           {saving || isPending ? 'กำลังบันทึก...' : 'บันทึกรายจ่าย'}

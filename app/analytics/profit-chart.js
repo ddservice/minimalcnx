@@ -11,5 +11,5 @@ export default function ProfitChart({ data }) {
     muted: d.hasData && !d.complete,
     note: d.hasData && !d.complete ? (d.gaps.length ? 'ข้อมูลยังไม่ครบ' : 'เดือนยังไม่จบ') : '',
   }));
-  return <BarChart title="กำไรรายเดือน" items={items} summary={items.some((d) => d.muted) ? 'สีจาง = ข้อมูลยังไม่ครบ' : ''} />;
+  return <BarChart tone="profit" title="กำไรรายเดือน" items={items} summary={items.some((d) => d.muted) ? 'สีจาง = ข้อมูลยังไม่ครบ' : ''} />;
 }

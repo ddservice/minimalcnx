@@ -161,6 +161,7 @@ export default async function AnalyticsPage({ searchParams }) {
   return (
     <AppShell role={role} name={name} isAdmin={isAdmin} allowed={allowed}>
       <PageHeader title="วิเคราะห์">
+        <Link className="link-btn" href="/analytics/bills">วิเคราะห์บิล</Link>
         <Link className="link-btn" href="/analytics/prices">ราคาต้นทุน</Link>
         <RangePicker from={from} to={to} />
       </PageHeader>
@@ -173,8 +174,8 @@ export default async function AnalyticsPage({ searchParams }) {
       )}
 
       <div className="kpis">
-        <Kpi label="กำไรรวม (บาท)" value={complete.length ? fmtMoney(totalProfit) : '—'} sub={`จาก ${complete.length} เดือนที่ข้อมูลครบ`} tone={complete.length && totalProfit < 0 ? 'bad' : undefined} />
-        <Kpi label="กำไรเฉลี่ยต่อเดือน (บาท)" value={complete.length ? fmtMoney(avgProfit) : '—'} sub="เฉพาะเดือนที่ข้อมูลครบ" tone={complete.length && avgProfit < 0 ? 'bad' : undefined} />
+        <Kpi label="กำไรรวม (บาท)" value={complete.length ? fmtMoney(totalProfit) : '—'} sub={`จาก ${complete.length} เดือนที่ข้อมูลครบ`} tone={complete.length ? (totalProfit < 0 ? 'bad' : 'good') : undefined} />
+        <Kpi label="กำไรเฉลี่ยต่อเดือน (บาท)" value={complete.length ? fmtMoney(avgProfit) : '—'} sub="เฉพาะเดือนที่ข้อมูลครบ" tone={complete.length ? (avgProfit < 0 ? 'bad' : 'good') : undefined} />
         <Kpi label="เดือนกำไรสูงสุด" value={best ? thaiMonthShort(best.label) : '—'} sub={best ? `${fmtMoney(best.profit)} บาท` : undefined} />
         <Kpi label="แก้วฟรี" value={freeCupsKnown ? totalFreeCups.toLocaleString('th-TH') : '—'} sub={freeCupsKnown ? `แก้ว รวม ${withData.length} เดือนที่มีข้อมูล` : 'ต้องรัน add_analytics_range_kpis.sql'} />
       </div>
@@ -226,11 +227,11 @@ export default async function AnalyticsPage({ searchParams }) {
             rows={tableRows.map((r, i) => ({ ...r, mom: r.complete && tableRows[i + 1]?.complete ? pct(r.profit, tableRows[i + 1].profit) : null }))}
             columns={[
               { key: 'label', label: 'เดือน', render: (r) => <span style={{ fontWeight: 600, opacity: r.hasData ? 1 : 0.45 }}>{thaiMonth(r.label)}</span> },
-              { key: 'income', label: 'รายรับ', align: 'right', render: (r) => <span style={{ opacity: r.hasData ? 1 : 0.45 }}>{fmtMoney(r.income)}</span> },
-              { key: 'exp', label: 'รายจ่าย', align: 'right', render: (r) => <span style={{ opacity: r.hasData ? 1 : 0.45 }}>{fmtMoney(r.exp)}</span> },
+              { key: 'income', label: 'รายรับ', align: 'right', render: (r) => <span className="money-income" style={{ opacity: r.hasData ? 1 : 0.45 }}>{fmtMoney(r.income)}</span> },
+              { key: 'exp', label: 'รายจ่าย', align: 'right', render: (r) => <span className="money-expense" style={{ opacity: r.hasData ? 1 : 0.45 }}>{fmtMoney(r.exp)}</span> },
               { key: 'profit', label: 'กำไร', align: 'right', render: (r) => (
                 <span style={{ opacity: r.hasData ? 1 : 0.45 }}>
-                  <strong style={{ color: r.gaps.length || r.inProgress ? 'var(--muted)' : r.profit >= 0 ? undefined : 'var(--danger)' }}>{fmtMoney(r.profit)}</strong>
+                  <strong style={{ color: !r.hasData ? 'var(--muted)' : r.gaps.length || r.inProgress ? 'var(--color-warning)' : r.profit >= 0 ? 'var(--money-profit)' : 'var(--money-loss)' }}>{fmtMoney(r.profit)}</strong>
                   {r.hasData && (r.gaps.length > 0 || r.inProgress) && (
                     <div className="muted" style={{ fontSize: 'var(--fs-xs)' }}>{r.gaps.length ? 'ยังไม่ครบ' : 'เดือนยังไม่จบ'}</div>
                   )}

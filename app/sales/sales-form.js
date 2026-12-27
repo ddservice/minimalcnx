@@ -179,12 +179,12 @@ export default function SalesForm({
       {/* ลำดับช่องตรงกับใบสรุปที่ร้านเขียน: เงินสด → เงินโอน → เดลิเวอรี แล้วค่อยจำนวนจากใบ POS */}
       <div style={card}>
         <h2 style={h2}>ยอดเงินตามใบสรุป</h2>
-        <SlipRow label="เงินสด" unit="บาท" value={f.cash_amount} onChange={set('cash_amount')} />
-        <SlipRow label="เงินโอน (K-Shop)" unit="บาท" value={f.kshop_amount} onChange={set('kshop_amount')} />
+        <SlipRow dot="cash" label="เงินสด" unit="บาท" value={f.cash_amount} onChange={set('cash_amount')} />
+        <SlipRow dot="transfer" label="เงินโอน (K-Shop)" unit="บาท" value={f.kshop_amount} onChange={set('kshop_amount')} />
         <SlipTotal label="รวมหน้าร้าน" value={shopTotal} />
-        <SlipRow label="Shopee" unit="บาท ก่อนหัก GP" value={f.shopee_before_gp} onChange={set('shopee_before_gp')} net={shopeeNet} />
-        <SlipRow label="Grab" unit="บาท ก่อนหัก GP" value={f.grab_before_gp} onChange={set('grab_before_gp')} net={grabNet} />
-        <SlipRow label="LINE MAN" unit="บาท ก่อนหัก GP" value={f.lineman_before_gp} onChange={set('lineman_before_gp')} net={linemanNet} />
+        <SlipRow dot="shopee" label="Shopee" unit="บาท ก่อนหัก GP" value={f.shopee_before_gp} onChange={set('shopee_before_gp')} net={shopeeNet} />
+        <SlipRow dot="grab" label="Grab" unit="บาท ก่อนหัก GP" value={f.grab_before_gp} onChange={set('grab_before_gp')} net={grabNet} />
+        <SlipRow dot="lineman" label="LINE MAN" unit="บาท ก่อนหัก GP" value={f.lineman_before_gp} onChange={set('lineman_before_gp')} net={linemanNet} />
         <SlipTotal label="รวมเดลิเวอรี" value={gross - shopTotal} />
         <SlipTotal label="รวมทั้งหมด" value={gross} />
         <p className="muted" style={{ fontSize: 'var(--fs-sm)', marginTop: 8 }}>
@@ -233,7 +233,7 @@ export default function SalesForm({
         <div style={{ display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: 10 }}>
           <div>
             <div style={{ fontSize: 'var(--fs-sm)', color: 'var(--muted)' }}>รายรับสุทธิ (หัก GP แล้ว)</div>
-            <div style={{ fontSize: 28, fontWeight: 600, fontVariantNumeric: 'tabular-nums' }}>{fmt(netRevenue)} บาท</div>
+            <div style={{ fontSize: 28, fontWeight: 600, fontVariantNumeric: 'tabular-nums', color: 'var(--money-income)' }}>{fmt(netRevenue)} บาท</div>
             <div style={{ fontSize: 'var(--fs-xs)', color: 'var(--muted)' }}>เงินสด + เงินโอน + เดลิเวอรีหลังหัก GP</div>
           </div>
           <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
@@ -261,11 +261,11 @@ export default function SalesForm({
   );
 }
 
-function SlipRow({ label, unit, value, onChange, net }) {
+function SlipRow({ dot, label, unit, value, onChange, net }) {
   const id = useId();
   return (
     <div className="slip-row">
-      <label htmlFor={id}>{label}
+      <label htmlFor={id}>{dot && <span className={`dot ${dot}`} />}{label}
         <small>{net != null && Number(value) > 0 ? `หลังหัก GP ${Number(net).toLocaleString('th-TH', { minimumFractionDigits: 2 })} บาท` : unit}</small>
       </label>
       <NumberInput id={id} className="input" value={value} onChange={onChange} placeholder="0" />
