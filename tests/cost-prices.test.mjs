@@ -16,6 +16,14 @@ test('ราคารวม VAT กับราคาก่อน VAT ที่�
   assert.equal(paidUnitPrice({ quantity: 0, total_amount: 10 }), null);
 });
 
+test('แก้ไขรายการเดิม: รู้ว่าเคยติ๊ก VAT จากยอดรวม รวมถึงราคาน้อยและจำนวนเศษ', () => {
+  for (const [price, qty] of [[500, 5], [0.5, 1], [1177.57, 6], [33.33, 0.35], [7, 3]]) {
+    assert.equal(hasVat(row('2026-07-01', price, { qty, vat: true })), true, `${price}x${qty} vat`);
+    assert.equal(hasVat(row('2026-07-01', price, { qty })), false, `${price}x${qty}`);
+  }
+  assert.equal(hasVat({ unit_price: null, quantity: 1, total_amount: 10 }), false);
+});
+
 test('ลืมติ๊ก VAT ถูกติดธง ไม่นับเป็นราคาลง ไม่ว่าจะมาก่อนหรือหลัง', () => {
   const v = { vat: true };
   const a = summarizeItem([row('2026-07-01', 100, v), row('2026-07-08', 100), row('2026-07-15', 100, v)]);

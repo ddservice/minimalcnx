@@ -10,6 +10,7 @@
 - A jump of 3x or more is treated as a changed unit or pack size; only the latest run is compared.
 - Bakery invoice totals (`bakery_invoice_id`) are excluded. Reads are paged by 1,000 rows (Supabase cap).
 - `/expenses` warns under a row when the price paid differs by 5% or more from the last purchase on or before that date, when VAT looks forgotten or added twice, or when the price equals another item from the same supplier. It never blocks saving.
+- Editing a saved expense restores the VAT tick from the stored total (`hasVat()`). Until 2026-12-28 the edit form always opened unticked, so saving any change silently dropped 7% from a VAT row.
 
 ## Data-quality alerts (2026-12-26)
 

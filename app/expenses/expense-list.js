@@ -3,6 +3,7 @@
 import { useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import { fmtMoney } from '../../lib/format';
+import { hasVat } from '../../lib/cost-prices';
 import NumberInput from '../../components/number-input';
 import { PAYMENT_METHODS, EXPENSE_CATEGORIES } from '../../lib/expense-categories';
 import { updateExpenseAction, deleteExpenseAction } from './actions';
@@ -90,7 +91,7 @@ function EditRow({ row, onDone, onMsg }) {
     quantity: row.quantity != null ? String(row.quantity) : '1',
     unit: row.unit || '',
     unit_price: row.unit_price != null ? String(row.unit_price) : '',
-    vat: false, // VAT ไม่ได้เก็บแยก — ติ๊กใหม่ถ้าต้องการรวม VAT
+    vat: hasVat(row), // ต้องคงค่าเดิม ไม่งั้นแก้อย่างอื่นแล้วยอดหาย 7%
     payment_method: row.payment_method || 'บัญชี หจก.',
   });
   const set = (k) => (e) => setF({ ...f, [k]: e.target.value });
