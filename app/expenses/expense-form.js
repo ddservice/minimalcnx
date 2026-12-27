@@ -8,6 +8,9 @@ import { BAKERY_DEFAULTS } from '../../lib/bakery';
 import { BASIC_UNITS } from '../../lib/units';
 import NumberInput from '../../components/number-input';
 import DateField from '../../components/date-field';
+import Icon from '../../components/icon';
+import { priceWarning } from '../../lib/cost-prices';
+import { thaiDate } from '../../lib/format';
 import { saveExpensesAction } from './actions';
 
 const MATERIAL_CATEGORY = 'ต้นทุนวัตถุดิบ';
@@ -215,6 +218,7 @@ export default function ExpenseForm({ date, category, catalog = [], onCategory }
               </label>
             </div>
           </div>
+          <PriceWarning row={r} date={date} category={category} catalog={catalog} />
           <div style={{ textAlign: 'right', marginTop: 8, fontSize: 'var(--fs-base)' }}>
             รวม: <strong style={{ color: 'var(--coffee)' }}>{fmt(rowTotal(r))} ฿</strong>
             {r.vat && <span style={{ color: 'var(--muted)', fontSize: 'var(--fs-xs)' }}> (รวม VAT)</span>}
@@ -251,7 +255,7 @@ function LastPrice({ catMap, name }) {
   const hist = hit.history || [];
   return (
     <div style={{ fontSize: 'var(--fs-xs)', color: 'var(--taupe-dark)', marginTop: 3 }}>
-      ราคาล่าสุด: {fmt(hit.unit_price)} ฿{hit.unit ? ` / ${hit.unit}` : ''}
+      ราคาล่าสุด: {fmt(hit.unit_price)} ฿{hit.unit ? ` / ${hit.unit}` : ''}{hist[0]?.vat ? ' + VAT 7%' : ''}
       {hist.length > 1 && (
         <button type="button" onClick={() => setOpen(!open)}
           style={{ marginLeft: 8, background: 'none', border: 'none', color: 'var(--taupe-dark)', textDecoration: 'underline', cursor: 'pointer', fontSize: 'var(--fs-xs)', padding: 0 }}>
@@ -260,9 +264,45 @@ function LastPrice({ catMap, name }) {
       )}
       {open && (
         <div style={{ marginTop: 4, paddingLeft: 8, borderLeft: '2px solid var(--border)' }}>
-          {hist.map((h, i) => <div key={i}>{h.date || '—'} : {fmt(h.price)} ฿</div>)}
+          {hist.map((h, i) => <div key={i}>{h.date || '—'} : {fmt(h.price)} ฿{h.vat ? ' + VAT' : ''}</div>)}
         </div>
       )}
+    </div>
+  );
+}
+
+// เทียบราคาที่จะจ่ายจริงกับครั้งก่อน (ไม่เกินวันที่ที่กำลังกรอก) — เตือนเฉยๆ ไม่ห้ามบันทึก
+function PriceWarning({ row, date, category, catalog }) {
+  const name = (row.item_name || '').trim();
+  const lastOf = (c) => (c.history || []).filter((h) => h.paid > 0 && h.date <= date).sort((a, b) => b.date.localeCompare(a.date))[0];
+  const item = catalog.find((c) => c.name === name && c.category === category);
+  const last = item && lastOf(item);
+  const qty = Number(row.quantity) || 0;
+  if (!last || !qty) return null;
+  const w = priceWarning({
+    paid: Math.round((rowTotal(row) / qty) * 100) / 100,
+    last: { price: last.paid },
+    others: catalog
+      .filter((c) => c.name !== name && c.category === category && c.supplier === item.supplier)
+      .map((c) => ({ name: c.name, price: lastOf(c)?.paid })).filter((o) => o.price > 0),
+  });
+  if (!w) return null;
+  const pct = `${fmt(Math.abs(w.change || 0).toFixed(1))}%`;
+  const title = {
+    'vat-missing': 'ครั้งก่อนรวม VAT 7% แต่ครั้งนี้ยังไม่ได้ติ๊ก VAT',
+    'vat-extra': 'ครั้งก่อนไม่มี VAT 7% เพิ่ม แต่ครั้งนี้มี',
+    unit: 'ราคาต่างจากครั้งก่อนมาก ตรวจราคา จำนวน และหน่วยอีกครั้ง',
+    up: `ราคาสูงกว่าครั้งก่อน ${pct}`,
+    down: `ราคาต่ำกว่าครั้งก่อน ${pct}`,
+  }[w.type];
+  return (
+    <div className="data-alert price-alert" role="status">
+      <Icon name="ti-alert-triangle" />
+      <div>
+        <strong>{title}</strong>
+        <p>ครั้งก่อน {thaiDate(last.date)} จ่ายจริง {fmt(last.paid)} บาทต่อหน่วย ครั้งนี้ {fmt(rowTotal(row) / qty)} บาท</p>
+        {w.twin && <p>ราคานี้ตรงกับ “{w.twin}” อาจเลือกสลับรายการ</p>}
+      </div>
     </div>
   );
 }

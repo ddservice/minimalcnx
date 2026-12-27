@@ -5,6 +5,7 @@ import { EXPENSE_CATEGORY_VALUES } from '../../lib/expense-categories';
 import { canDeleteOnPage } from '../../lib/perms';
 import ExpensesClient from './expenses-client';
 import Link from 'next/link';
+import { hasVat, paidUnitPrice } from '../../lib/cost-prices';
 
 function todayISO() {
   const now = new Date(Date.now() + 7 * 60 * 60 * 1000);
@@ -40,7 +41,7 @@ export default async function ExpensesPage({ searchParams }) {
   // catalog: รายการล่าสุดต่อ (หมวด+ชื่อ) พร้อมหน่วย/ราคา — จำหน่วยของสินค้าเดิม
   const { data: recent } = await supabase
     .from('expenses')
-    .select('category, item_name, subcategory, unit, unit_price, date, logged_at')
+    .select('category, item_name, subcategory, unit, unit_price, quantity, total_amount, date, logged_at')
     .order('logged_at', { ascending: false })
     .limit(800);
   const histMap = {};
@@ -49,7 +50,7 @@ export default async function ExpensesPage({ searchParams }) {
     if (!nm || r.unit_price == null) return;
     const k = `${r.category}|${nm}`;
     histMap[k] = histMap[k] || [];
-    if (histMap[k].length < 8) histMap[k].push({ price: Number(r.unit_price), date: r.date || '' });
+    if (histMap[k].length < 8) histMap[k].push({ price: Number(r.unit_price), date: r.date || '', paid: paidUnitPrice(r), vat: hasVat(r) });
   });
   const seen = {};
   const catalog = [];
@@ -72,6 +73,7 @@ export default async function ExpensesPage({ searchParams }) {
   return (
     <AppShell role={role} name={name} isAdmin={isAdmin} allowed={allowed}>
       <PageHeader title="บันทึกรายจ่าย">
+        {allowed.includes('/analytics') && <Link className="link-btn" href="/analytics/prices">ราคาต้นทุน</Link>}
         {['admin', 'co-admin'].includes(role) && allowed.includes('/reports') && <Link className="link-btn" href="/expenses/bakery">ต้นทุนและกำไรขนม</Link>}
       </PageHeader>
       <ExpensesClient

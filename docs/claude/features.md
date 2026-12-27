@@ -1,5 +1,16 @@
 # Feature status, history, incident notes (moved verbatim from CLAUDE.md 2026-10-12)
 
+## Cost prices (2026-12-28)
+
+`/analytics/prices` (gate `/analytics`, linked from Analytics and Expenses) shows which materials and bakery items went up or down over 3/6/12 months, with a step chart per item. Rules live in `lib/cost-prices.js` (pinned by `tests/cost-prices.test.mjs`).
+
+- **Compare the price actually paid** (`total_amount / quantity`), never `unit_price`: June 2026 rows were keyed VAT-inclusive, later rows are keyed ex-VAT with the VAT box ticked, so `unit_price` shows a false 6.5% drop.
+- A gap of exactly 7% inside one price level is a VAT-entry inconsistency, not a price change. The usual price is the one paid most often; the odd rows are listed under "ราคาที่ควรตรวจกับบิล".
+- A price that differs once and then returns is a `spike`: listed for checking, not counted as a rise, and not joined by the line.
+- A jump of 3x or more is treated as a changed unit or pack size; only the latest run is compared.
+- Bakery invoice totals (`bakery_invoice_id`) are excluded. Reads are paged by 1,000 rows (Supabase cap).
+- `/expenses` warns under a row when the price paid differs by 5% or more from the last purchase on or before that date, when VAT looks forgotten or added twice, or when the price equals another item from the same supplier. It never blocks saving.
+
 ## Data-quality alerts (2026-12-26)
 
 All rules live in `lib/data-quality.js` (pure, pinned by `tests/data-quality.test.mjs`); the banner is `components/data-alert.js`.

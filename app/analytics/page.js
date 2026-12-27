@@ -1,3 +1,4 @@
+import Link from 'next/link';
 import { requirePage } from '../../lib/session';
 import AppShell from '../../components/app-shell';
 import PageHeader from '../../components/page-header';
@@ -160,6 +161,7 @@ export default async function AnalyticsPage({ searchParams }) {
   return (
     <AppShell role={role} name={name} isAdmin={isAdmin} allowed={allowed}>
       <PageHeader title="วิเคราะห์">
+        <Link className="link-btn" href="/analytics/prices">ราคาต้นทุน</Link>
         <RangePicker from={from} to={to} />
       </PageHeader>
 

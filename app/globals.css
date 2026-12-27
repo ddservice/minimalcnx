@@ -429,6 +429,45 @@ input[type="number"]::-webkit-inner-spin-button { -webkit-appearance: none; marg
 .data-alert ul { margin: 4px 0 0; padding-left: 18px; }
 .data-alert-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: var(--space-2); }
 .data-alert-actions .link-btn { padding: 4px 12px; }
+.price-alert { margin: var(--space-3) 0 0; }
+
+/* ราคาต้นทุน (/analytics/prices) */
+.price-tools { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-bottom: var(--space-4); }
+.price-tools input { flex: 1 1 200px; }
+.price-tabs { display: flex; flex-wrap: wrap; gap: 6px; }
+.price-tabs .link-btn.on { background: var(--color-primary); border-color: var(--color-primary); color: var(--color-on-primary); }
+.price-item { border-bottom: 1px solid var(--color-border); }
+.price-item:last-child { border-bottom: 0; }
+.price-row {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 var(--space-4); width: 100%; min-height: 44px;
+  padding: var(--space-3) var(--space-5); border: 0; background: none; color: inherit; font: inherit; font-size: var(--fs-base); text-align: left; cursor: pointer;
+}
+.price-row:hover, .price-row[aria-expanded="true"] { background: var(--color-surface-2); }
+.price-row:focus-visible { outline: 2px solid var(--color-primary); outline-offset: -2px; }
+.price-row > span:nth-child(even) { text-align: right; font-variant-numeric: tabular-nums; }
+.price-row small { font-size: var(--fs-xs); color: var(--color-text-muted); }
+.price-row strong { font-weight: 600; }
+.price-up { color: var(--color-danger); }
+.price-down { color: var(--color-success); }
+.price-detail { padding: var(--space-4) var(--space-5) var(--space-5); }
+.price-detail > p { margin: 0 0 var(--space-3); font-size: var(--fs-sm); color: var(--color-text-muted); }
+.price-detail summary { font-size: var(--fs-base); cursor: pointer; }
+.price-date { color: inherit; white-space: nowrap; }
+.pline { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 4px var(--space-3); margin-bottom: var(--space-4); }
+.pline-y { position: relative; min-width: 48px; font-size: var(--fs-xs); color: var(--color-text-muted); font-variant-numeric: tabular-nums; }
+.pline-y span { position: absolute; right: 0; transform: translateY(-50%); white-space: nowrap; }
+.pline-plot { position: relative; height: 180px; touch-action: pan-y; }
+.pline-plot svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.pline-plot line { stroke: var(--color-border); }
+.pline-plot path { fill: none; stroke: var(--chart-bar); stroke-width: 2; }
+.pline-dot {
+  position: absolute; width: 9px; height: 9px; margin: -4.5px 0 0 -4.5px; border-radius: var(--radius-full);
+  background: var(--chart-bar); box-shadow: 0 0 0 2px var(--color-surface);
+}
+.pline-dot.flag { background: var(--color-surface); border: 2px solid var(--color-danger); }
+.pline-dot.on { background: var(--color-primary); transform: scale(1.4); }
+.pline-x { grid-column: 2; display: flex; justify-content: space-between; font-size: var(--fs-xs); color: var(--color-text-muted); }
+.pline-read { grid-column: 1 / -1; min-height: 1.5em; font-size: var(--fs-sm); font-variant-numeric: tabular-nums; }
 
 /* Role permission level pills (settings matrix) */
 .perm-pills {
