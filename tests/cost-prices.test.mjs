@@ -56,6 +56,20 @@ test('เปลี่ยนหน่วยนับไม่ถือว่า�
   assert.deepEqual([s.status, s.unitChanged, s.points.length], ['same', true, 2]);
 });
 
+test('ครั้งแรกในช่วงที่ดูลงราคาผิด ต้องไม่กลายเป็นราคาขึ้น (ชาเขียว 3 ก.ค. 2026)', () => {
+  const rows = [row('2026-06-17', 502.9), row('2026-07-03', 438.7), row('2026-07-04', 502.9), row('2026-11-24', 502.9)];
+  const s = summarizeItem(rows, '2026-07-01');
+  assert.deepEqual([s.status, s.first, s.points.map((p) => p.flag || '').join()], ['same', 502.9, ',spike,,']);
+});
+
+test('ช่วงที่ดู: เทียบกับราคาก่อนเข้าช่วง และไม่แสดงของที่ไม่ได้ซื้อในช่วง', () => {
+  const rows = [row('2026-05-01', 90), row('2026-06-27', 100), row('2026-07-27', 120)];
+  const s = summarizeItem(rows, '2026-07-01');
+  assert.deepEqual([s.status, s.first, s.last, s.points.length], ['up', 100, 120, 2]);
+  assert.equal(summarizeItem(rows, '2026-08-01'), null);
+  assert.equal(costPriceBoard(rows, '2026-07-01')[0].spend, 600);
+});
+
 test('board รวมชื่อที่เว้นวรรคต่างกัน และไม่รวมค่าดำเนินการ', () => {
   const b = costPriceBoard([row('2026-07-01', 10, { item_name: 'ชา  แดง' }), row('2026-07-02', 10, { item_name: ' ชา แดง ' }), row('2026-07-02', 5000, { item_key: 'rent' })]);
   assert.deepEqual(b.map((x) => [x.name, x.points.length]), [['ชา แดง', 2]]);

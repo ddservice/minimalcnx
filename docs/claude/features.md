@@ -7,6 +7,7 @@
 - **Compare the price actually paid** (`total_amount / quantity`), never `unit_price`: June 2026 rows were keyed VAT-inclusive, later rows are keyed ex-VAT with the VAT box ticked, so `unit_price` shows a false 6.5% drop.
 - A gap of exactly 7% inside one price level is a VAT-entry inconsistency, not a price change. The usual price is the one paid most often; the odd rows are listed under "ราคาที่ควรตรวจกับบิล".
 - A price that differs once and then returns is a `spike`: listed for checking, not counted as a rise, and not joined by the line.
+- The baseline is the price in force just before the chosen range (18 months are loaded), so a mistyped first purchase inside the range is not read as a rise.
 - A jump of 3x or more is treated as a changed unit or pack size; only the latest run is compared.
 - Bakery invoice totals (`bakery_invoice_id`) are excluded. Reads are paged by 1,000 rows (Supabase cap).
 - `/expenses` warns under a row when the price paid differs by 5% or more from the last purchase on or before that date, when VAT looks forgotten or added twice, or when the price equals another item from the same supplier. It never blocks saving.

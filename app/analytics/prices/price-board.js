@@ -77,7 +77,7 @@ export default function PriceBoard({ items, months, canOpenExpenses }) {
         </div>
       )}
 
-      <p className="muted" style={{ fontSize: 'var(--fs-sm)' }}>ราคาที่จ่ายจริงต่อหน่วย รวม VAT ถ้ามี เทียบการซื้อครั้งแรกกับครั้งล่าสุดใน {months} เดือนนี้</p>
+      <p className="muted" style={{ fontSize: 'var(--fs-sm)' }}>ราคาที่จ่ายจริงต่อหน่วย รวม VAT ถ้ามี เทียบราคาก่อนหน้ากับครั้งล่าสุดใน {months} เดือนนี้</p>
     </>
   );
 }

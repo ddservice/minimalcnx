@@ -9,6 +9,7 @@ import PriceBoard from './price-board';
 
 const CATEGORIES = ['ต้นทุนวัตถุดิบ', 'ต้นทุนขนมหน้าร้าน'];
 const RANGES = [3, 6, 12];
+const HISTORY = 18; // โหลดย้อนเกินช่วงที่ดู เพื่อรู้ราคาเดิมก่อนเข้าช่วง
 const PAGE = 1000; // Supabase คืนสูงสุด 1,000 แถวต่อครั้ง
 
 async function readExpenses(supabase, since) {
@@ -36,7 +37,8 @@ export default async function PricesPage({ searchParams }) {
   const { supabase, role, name, isAdmin, allowed } = await requirePage('/analytics');
   const sp = await searchParams;
   const months = RANGES.includes(Number(sp?.m)) ? Number(sp.m) : 6;
-  const { rows, error } = await readExpenses(supabase, monthsAgo(bangkokToday(), months));
+  const today = bangkokToday();
+  const { rows, error } = await readExpenses(supabase, monthsAgo(today, HISTORY));
 
   return (
     <AppShell role={role} name={name} isAdmin={isAdmin} allowed={allowed}>
@@ -49,7 +51,7 @@ export default async function PricesPage({ searchParams }) {
       </PageHeader>
       {error
         ? <DataAlert title="โหลดรายจ่ายไม่สำเร็จ" role="alert"><p>ลองเปิดหน้านี้ใหม่อีกครั้ง</p></DataAlert>
-        : <PriceBoard key={months} items={costPriceBoard(rows)} months={months} canOpenExpenses={allowed.includes('/expenses')} />}
+        : <PriceBoard key={months} items={costPriceBoard(rows, monthsAgo(today, months))} months={months} canOpenExpenses={allowed.includes('/expenses')} />}
     </AppShell>
   );
 }
