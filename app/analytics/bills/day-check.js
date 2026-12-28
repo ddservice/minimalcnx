@@ -11,15 +11,15 @@ const baht = (n) => fmtMoney(Math.round(n));
 // ลำดับ = ความสำคัญของปุ่มกรอง
 const KINDS = {
   wrongday: { label: 'ลงผิดวัน', say: (v) => `ยอดที่บันทึกตรงกับบิลวันที่ ${thaiDate(v)}` },
-  shift: { label: 'ยอดสลับวัน', say: (v) => `น่าจะมียอดหรือแก้วฟรีราว ${baht(v.baht)} บาท สลับกับวันที่ ${thaiDate(v.date)}` },
   missing: { label: 'ยังไม่บันทึก', say: (v) => `มีบิล ${baht(v)} บาท แต่ยังไม่บันทึกยอด` },
   nobill: { label: 'ไม่มีบิล', say: () => 'มียอดที่บันทึก แต่ไม่มีบิลในไฟล์' },
   over: { label: 'บันทึกเกินบิล', say: (v) => `ที่บันทึกสูงกว่าบิลประมาณ ${baht(v)} บาท หลังคิดแก้วฟรีแล้ว` },
   short: { label: 'บันทึกขาด', say: (v) => `ที่บันทึกต่ำกว่าบิลประมาณ ${baht(v)} บาท หลังหักแก้วฟรีแล้ว` },
   lineman: { label: 'LINE MAN ไม่ตรง', say: (v) => `LINE MAN ${v > 0 ? 'ขาด' : 'เกิน'} ${baht(Math.abs(v))} บาท` },
+  pieces: { label: 'จำนวนขนมไม่ตรง', say: (v) => `ขนมในบิล ${v.bill} ชิ้น บันทึก ${v.rec} ชิ้น` },
   free: { label: 'แก้วฟรียังไม่ลง', say: (v) => `น่าจะมีแก้วฟรีประมาณ ${v} แก้วที่ยังไม่ได้ลง` },
 };
-const SERIOUS = new Set(['wrongday', 'shift', 'missing', 'over', 'short', 'nobill', 'lineman']);
+const SERIOUS = new Set(['wrongday', 'missing', 'over', 'short', 'nobill', 'lineman']);
 
 export default function DayCheck({ days, canOpenSales }) {
   const [filter, setFilter] = useState('issues');

@@ -2,9 +2,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { parseBills, checkDays, analyseBills, weekday } from '../lib/pos-bills.js';
 
-const HEAD = ['วันที่ชำระเงิน', 'เวลาที่ชำระเงิน', 'หมายเลขใบเสร็จ / ID', 'โต๊ะ', 'ชื่อเมนู', 'จำนวน', 'ยอดก่อนลด', 'ราคาสุทธิ', 'ช่องทาง', 'ประเภทการชำระเงิน', 'หมายเหตุ', 'หมวดสินค้า'];
-const row = (date, bill, { menu = 'ลาเต้ - หวานน้อย x 1', qty = 1, net = 50 * qty, ch = 'หน้าร้าน (Storefront)', pay = 'โอนเงิน', note = '', cat = 'COFFEE', time = '08:15' } = {}) =>
-  [date, time, bill, 'ชื่อลูกค้า', menu, qty, net, net, ch, pay, note, cat];
+const HEAD = ['วันที่ชำระเงิน', 'เวลาที่ชำระเงิน', 'หมายเลขใบเสร็จ / ID', 'โต๊ะ', 'ชื่อเมนู', 'จำนวน', 'ยอดก่อนลด', 'ราคาสุทธิ', 'ช่องทาง', 'ประเภทการชำระเงิน', 'หมายเหตุ', 'หมวดสินค้า', 'รหัสถาดเก็บเงิน'];
+const row = (date, bill, { menu = 'ลาเต้ - หวานน้อย x 1', qty = 1, net = 50 * qty, ch = 'หน้าร้าน (Storefront)', pay = 'โอนเงิน', note = '', cat = 'COFFEE', time = '08:15', tray = `T${date}` } = {}) =>
+  [date, time, bill, 'ชื่อลูกค้า', menu, qty, net, net, ch, pay, note, cat, tray];
 // วันละ 10 แก้วโอน + เงินสดต่างกันทุกวัน + LINE MAN ต่างกันทุกวัน
 const day = (d) => {
   const date = `${String(d).padStart(2, '0')}/03/2026`;
@@ -15,21 +15,24 @@ const range = (a, b) => Array.from({ length: b - a + 1 }, (_, i) => a + i);
 const issues = (days, d) => days.find((r) => r.date === `2026-03-${String(d).padStart(2, '0')}`).issues;
 
 test('อ่านบิล: ข้ามแถวรวมและบิลยกเลิก ไม่เก็บช่องโต๊ะ', () => {
-  const b = parseBills([HEAD, ...day(1), row('01/03/2026', 'v', { pay: 'Void All' }), row('01/03/2026', 'w', { note: 'Void item' }), ['รวม', ...Array(11).fill(9999)]]);
+  const b = parseBills([HEAD, ...day(1), row('01/03/2026', 'v', { pay: 'Void All' }), row('01/03/2026', 'w', { note: 'Void item' }), ['รวม', ...Array(12).fill(9999)]]);
   assert.equal(b.lines.length, 3);
   assert.equal(b.lines[0].menu, 'ลาเต้');
   assert.ok(!JSON.stringify(b).includes('ชื่อลูกค้า'));
   assert.throws(() => parseBills([['วันที่', 'ยอด']]), /รายละเอียดบิล/);
 });
 
-test('วันที่ 1970: เติมให้เมื่อมีวันเดียวที่ยอดหาย ไม่งั้นแจ้งยอดที่ไม่รวม', () => {
-  const lost = range(1, 7).flatMap((d) => day(d).map((r) => (d === 4 && r[8].startsWith('หน้าร้าน') ? ['01/01/1970', ...r.slice(1)] : r)));
-  const b = parseBills([HEAD, ...lost]);
-  assert.equal(b.fixedDate, '2026-03-04');
-  assert.equal(b.undated, null);
-  const two = parseBills([HEAD, ...lost.filter((r) => !r[0].startsWith('06/'))]);
-  assert.equal(two.fixedDate, null);
-  assert.deepEqual(two.undated, { rows: 2, net: 700 });
+test('วันที่จริงมาจากรอบขาย: บิลก่อน 7 โมงที่ไฟล์ลงเป็นวันก่อนหน้า และบิล 01/01/1970', () => {
+  const b = parseBills([HEAD, ...range(1, 3).flatMap(day),
+    row('01/03/2026', 'early', { time: '06:50', tray: 'T02/03/2026' }),
+    row('01/01/1970', 'x', { qty: 2, tray: 'T03/03/2026' }),
+    row('01/01/1970', 'y', { qty: 3, tray: 'ไม่รู้จัก' })]);
+  assert.equal(b.lines.find((l) => l.bill === 'early').date, '2026-03-02');
+  assert.equal(b.lines.find((l) => l.bill === 'x').date, '2026-03-03');
+  assert.equal(b.moved, 2);
+  assert.deepEqual(b.undated, { rows: 1, net: 150 });
+  assert.ok(!b.lines.some((l) => l.bill === 'y'));
+  assert.deepEqual([b.from, b.to], ['2026-03-01', '2026-03-03']);
 });
 
 test('ตรวจรายวัน: ตรง แก้วฟรี ขาด เกิน LINE MAN และยังไม่บันทึก', () => {
@@ -60,13 +63,11 @@ test('ลงผิดวัน: บอกวันที่ถูกต้อง
   assert.deepEqual(issues(days, 4), []);
 });
 
-test('วันติดกันขาดกับเกินพอ ๆ กัน = ยอดสลับวัน และต่างไม่เกิน 100 บาทนับว่าตรง', () => {
-  const b = parseBills([HEAD, ...range(1, 5).flatMap(day)]);
-  const days = checkDays(b, [rec(1, { kshop_amount: 580 }), rec(2, { kshop_amount: 150, free_cups: 1 }), rec(3, { kshop_amount: 800 }), rec(4), rec(5)]);
+test('ต่างไม่เกิน 100 บาทนับว่าตรง และเทียบจำนวนขนม', () => {
+  const b = parseBills([HEAD, ...range(1, 2).flatMap(day), row('02/03/2026', 'a2', { menu: 'คุกกี้', cat: 'BAKERY', net: 0 })]);
+  const days = checkDays(b, [rec(1, { kshop_amount: 580 }), rec(2)]);
   assert.deepEqual(issues(days, 1), []);
-  assert.equal(issues(days, 2)[0].kind, 'shift');
-  assert.equal(issues(days, 2)[0].value.date, '2026-03-03');
-  assert.equal(issues(days, 3)[0].value.date, '2026-03-02');
+  assert.deepEqual(issues(days, 2), [{ kind: 'pieces', value: { bill: 1, rec: 0 } }]);
 });
 
 test('วิเคราะห์: ยอดต่อบิล ช่วงเวลา และเมนูต่อสัปดาห์นับจากวันเริ่มขาย', () => {

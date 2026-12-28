@@ -59,7 +59,7 @@ export default function BillsClient({ canOpenSales }) {
 
       {error && <DataAlert title={error} role="alert" />}
       {warn && <DataAlert title={warn} role="alert"><p>ดูการวิเคราะห์ได้ แต่ยังตรวจยอดรายวันไม่ได้</p></DataAlert>}
-      {parsed?.fixedDate && <DataAlert title={`บิลบางส่วนในไฟล์ไม่มีวันที่ จึงนับเป็นวันที่ ${thaiDate(parsed.fixedDate)}`}><p>เป็นวันเดียวในช่วงนี้ที่ยอดหน้าร้านหายไปเกินครึ่ง</p></DataAlert>}
+      {parsed?.moved > 0 && <p className="muted bills-tabs">ไฟล์ลงวันที่คลาดไว้ {parsed.moved} รายการ เช่น บิลก่อน 7 โมงเช้า หน้านี้ย้ายกลับวันที่จริงตามรอบขายให้แล้ว</p>}
       {parsed?.undated && <DataAlert title={`มี ${parsed.undated.rows} รายการที่ไฟล์ไม่ระบุวันที่ รวม ${parsed.undated.net.toLocaleString('th-TH')} บาท`}><p>ระบุวันให้ไม่ได้ จึงไม่รวมในหน้านี้</p></DataAlert>}
 
       {parsed && (
