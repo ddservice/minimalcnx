@@ -1,3 +1,4 @@
+import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { requireSession } from '../../../lib/session';
 import AppShell from '../../../components/app-shell';
@@ -6,34 +7,14 @@ import BarChart from '../../../components/bar-chart';
 import Icon from '../../../components/icon';
 import Kpi from '../../../components/kpi';
 import DataAlert from '../../../components/data-alert';
-import { readBusinessConfig } from '../../../lib/config-store';
 import { bangkokToday } from '../../../lib/sales-policy';
 import { daysInMonth } from '../../../lib/dashboard';
 import { profitGaps, BAKERY_CATEGORY } from '../../../lib/data-quality';
 import { fmtMoney, thaiDate, thaiMonthShort, thaiMonth } from '../../../lib/format';
-import { monthPnl, summarizeFund, splitByShare, PAYOUT_RATE, RESERVE_MONTHS } from '../../../lib/partner-fund';
+import { summarizeFund, splitByShare, PAYOUT_RATE, RESERVE_MONTHS } from '../../../lib/partner-fund';
 import FundEntries from './fund-entries';
 import FundShares from './fund-shares';
-
-const Problem = ({ children }) => (
-  <div className="card"><div className="card-body">
-    <strong>ยังใช้หน้านี้ไม่ได้</strong>
-    <p className="muted" style={{ fontSize: 'var(--fs-base)', marginTop: 6 }}>{children}</p>
-  </div></div>
-);
-
-// เดือนที่จบแล้วตั้งแต่เดือนแรกที่มียอดขาย ถึงเดือนก่อนเดือนปัจจุบัน
-function closedMonths(firstDate, today) {
-  const out = [];
-  let [y, m] = firstDate.slice(0, 7).split('-').map(Number);
-  for (;;) {
-    const input = `${y}-${String(m).padStart(2, '0')}`;
-    if (input >= today.slice(0, 7)) return out;
-    out.push(`${String(m).padStart(2, '0')}/${y}`);
-    m += 1;
-    if (m > 12) { m = 1; y += 1; }
-  }
-}
+import { loadFund, FundProblem } from './load';
 
 export default async function FundPage() {
   const { supabase, role, name, isAdmin, allowed } = await requireSession();
@@ -42,34 +23,21 @@ export default async function FundPage() {
   const today = bangkokToday();
   const shell = (body) => (
     <AppShell role={role} name={name} isAdmin={isAdmin} allowed={allowed}>
-      <PageHeader title="กำไรและเงินกองกลาง" />
+      <PageHeader title="กำไรและเงินกองกลาง">
+        <Link className="btn btn-ghost" href="/admin/fund/report"><Icon name="ti-printer" /> สรุปรายเดือน</Link>
+      </PageHeader>
       {body}
     </AppShell>
   );
 
-  const [entriesRes, sharesRes, firstRes, costsRes, opexDefaults] = await Promise.all([
-    supabase.from('partner_fund_entries').select('id, kind, entry_date, amount, profit_year, partner, note, created_at')
-      .order('entry_date', { ascending: false }).order('created_at', { ascending: false }).limit(1000),
-    supabase.from('partner_shares').select('id, name, capital, note').order('created_at').order('id').limit(100),
-    supabase.from('sales_daily').select('date').order('date').limit(1),
+  const [fund, costsRes] = await Promise.all([
+    loadFund(supabase, today),
     supabase.from('startup_costs').select('total_amount').limit(1000),
-    readBusinessConfig(supabase, 'opex_defaults', {}),
   ]);
-  const tableError = entriesRes.error || sharesRes.error;
-  if (tableError) {
-    return shell(<Problem>{['42P01', 'PGRST205'].includes(tableError.code)
-      ? <>ยังไม่ได้รัน <code>sql/add_partner_fund.sql</code> ใน Supabase SQL Editor รันแล้วโหลดหน้านี้ใหม่</>
-      : 'โหลดข้อมูลไม่สำเร็จ กรุณาโหลดหน้านี้ใหม่'}</Problem>);
-  }
-  const labels = firstRes.data?.[0] ? closedMonths(String(firstRes.data[0].date), today) : [];
-  const kpis = labels.length ? await supabase.rpc('get_months_kpis', { p_month_labels: labels }) : { data: { months: [] } };
-  if (firstRes.error || kpis.error) return shell(<Problem>โหลดกำไรรายเดือนไม่สำเร็จ กรุณาโหลดหน้านี้ใหม่</Problem>);
-
-  const raw = new Map((kpis.data?.months || []).map((r) => [r.month, r]));
-  const months = labels.map((l) => monthPnl(raw.get(l) || { month: l }, opexDefaults)).filter((m) => m.hasData);
-  const entries = entriesRes.data || [];
+  if (fund.problem) return shell(<FundProblem kind={fund.problem} />);
+  const { months, raw, entries } = fund;
   const f = summarizeFund(months, entries);
-  const shares = splitByShare(sharesRes.data || [], f.payout);
+  const shares = splitByShare(fund.shares, f.payout);
   const costTotal = (costsRes.data || []).reduce((a, r) => a + Math.round(Number(r.total_amount || 0) * 100), 0) / 100;
 
   // เดือนที่ลงรายจ่ายไม่ครบ ทำให้กำไรสูงเกินจริง — ตรวจ 12 เดือนล่าสุด
@@ -110,7 +78,7 @@ export default async function FundPage() {
 
       {none && (
         <DataAlert title="ยังไม่ได้กรอกยอดเงินจริง">
-          <p><a href="#fund-entries">กรอกยอดบัญชีร้านรวมเงินสด</a>ก่อน ระบบจึงจะบอกได้ว่าเงินขาดเกินเท่าไร และแบ่งกำไรได้เท่าไร</p>
+          <p><a href="#fund-entries" style={{ color: 'inherit' }}>กรอกยอดบัญชีร้านรวมเงินสด</a>ก่อน ระบบจึงจะบอกได้ว่าเงินขาดเกินเท่าไร และแบ่งกำไรได้เท่าไร</p>
         </DataAlert>
       )}
       {gaps.length > 0 && (

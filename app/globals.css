@@ -355,6 +355,43 @@ input[type="number"]::-webkit-inner-spin-button { -webkit-appearance: none; marg
 .pnl thead small { display: block; font-size: var(--fs-xs); font-weight: 400; }
 .pnl .total th, .pnl .total td { font-weight: 700; }
 
+/* เอกสารหนึ่งหน้า A4 — บนจอเห็นเหมือนที่พิมพ์ (สรุปรายเดือนสำหรับหุ้นส่วน) */
+.sheet { max-width: 794px; margin: 0 auto; padding: var(--space-6); background: var(--color-surface); border: 1px solid var(--color-border); border-radius: var(--radius-md); }
+.sheet-head { display: flex; justify-content: space-between; flex-wrap: wrap; gap: var(--space-3); padding-bottom: var(--space-3); border-bottom: 2px solid var(--color-text); font-size: var(--fs-sm); }
+.sheet-head > div + div { text-align: right; }
+.sheet-head h2, .sheet-shop { font-size: var(--fs-lg); font-weight: 700; margin: 0; }
+.sheet h3 { font-size: var(--fs-md); font-weight: 700; margin: var(--space-5) 0 var(--space-2); }
+.sheet .pnl { font-size: var(--fs-sm); }
+.sheet .pnl th, .sheet .pnl td { padding-top: 5px; padding-bottom: 5px; }
+.sheet-note { margin: var(--space-3) 0 0; padding: var(--space-2) var(--space-3); border: 1px solid var(--color-border); font-size: var(--fs-sm); }
+.sheet-foot { margin: var(--space-2) 0 0; font-size: var(--fs-xs); }
+footer.sheet-foot { margin-top: var(--space-5); padding-top: var(--space-2); border-top: 1px solid var(--color-border); }
+.sheet-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 0 var(--space-6); align-items: start; }
+.sheet .sheet-sign tbody th, .sheet .sheet-sign tbody td { height: 44px; vertical-align: bottom; }
+.sheet-sign th:last-child, .sheet-sign td:last-child { width: 50%; }
+@media (max-width: 600px) {
+  .sheet { padding: var(--space-4); }
+  .sheet-head > div + div { text-align: left; }
+  .sheet-cols { grid-template-columns: 1fr; }
+  .sheet .pnl { font-size: var(--fs-xs); }
+  .sheet .pnl th, .sheet .pnl td { padding-left: 6px; }
+  .sheet .pnl th:first-child { padding-left: 0; }
+}
+@page sheet { size: A4 portrait; margin: 12mm; }
+@media print {
+  .no-print, .sidebar, .sidebar-overlay, .mobile-topbar, .desktop-topbar { display: none !important; }
+  body:has(.sheet) { background: none; }
+  .shell:has(.sheet) { display: block; min-height: 0; }
+  .shell-container:has(.sheet) { max-width: none; padding: 0; }
+  .sheet { max-width: none; padding: 0; border: 0; border-radius: 0; page: sheet; }
+  .sheet h3 { margin: var(--space-4) 0 var(--space-1); }
+  .sheet .pnl th, .sheet .pnl td { padding-top: 3px; padding-bottom: 3px; }
+  .sheet .sheet-sign tbody th, .sheet .sheet-sign tbody td { height: 38px; }
+  .sheet-cols { grid-template-columns: 1fr 1fr; }
+  .sheet-head > div + div { text-align: right; }
+  .sheet section, .sheet tr { break-inside: avoid; }
+}
+
 /* รายการแบบเส้นคั่น — งานค้าง, เมนูลัด, อันดับ */
 .rows { list-style: none; margin: 0; padding: 0; }
 .rows > li { padding: var(--space-3) var(--space-5); font-size: var(--fs-base); }
