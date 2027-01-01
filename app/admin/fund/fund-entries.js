@@ -1,37 +1,32 @@
 'use client';
 
-import { useRef, useState, useTransition } from 'react';
-import { useRouter } from 'next/navigation';
+import { useRef, useState } from 'react';
 import Icon from '../../../components/icon';
 import DataTable from '../../../components/data-table';
 import DateField from '../../../components/date-field';
 import NumberInput from '../../../components/number-input';
 import { fmtMoney, thaiDate, stripDigits } from '../../../lib/format';
-import { FUND_KINDS, kindLabel } from '../../../lib/partner-fund';
+import { FUND_KINDS, kindLabel, hasPartner } from '../../../lib/partner-fund';
 import { saveFundEntryAction, deleteFundEntryAction } from './actions';
+import { useSave } from './use-save';
 
 const HINT = {
   balance: 'ยอดในบัญชีร้านรวมเงินสด หลังหักเงินที่จ่ายออกในวันนั้นแล้ว นับสิ้นเดือนจะเทียบได้ตรงที่สุด',
-  payout: 'เงินที่แบ่งให้หุ้นส่วนนอกเหนือจากเงินเดือน',
+  payout: 'ลงยอดรวมของทุกคนเป็นรายการเดียว ไม่รวมเงินเดือน',
   capital_return: 'เงินร้านที่คืนให้คนออกค่าเปิดร้าน',
   topup: 'เงินที่หุ้นส่วนใส่เข้าร้านหลังเปิดร้าน',
   reserve: 'ใช้แทนยอดที่ระบบคำนวณ รายการล่าสุดมีผล',
 };
 
 export default function FundEntries({ rows, today }) {
-  const router = useRouter();
-  const [isPending, startTransition] = useTransition();
+  const { run, busy, msg, setMsg } = useSave();
   const thisYear = Number(today.slice(0, 4));
   const empty = { kind: 'balance', entry_date: today, amount: '', profit_year: String(thisYear - 1), partner: '', note: '' };
   const [open, setOpen] = useState(false);
   const [editingId, setEditingId] = useState(null);
   const [form, setForm] = useState(empty);
-  const [msg, setMsg] = useState(null);
-  const [busy, setBusy] = useState(false);
-  const busyRef = useRef(false);
   const formRef = useRef(null);
   const set = (k, v) => setForm((f) => ({ ...f, [k]: v }));
-  const moves = ['payout', 'capital_return', 'topup'].includes(form.kind);
 
   function openForm(r) {
     setEditingId(r?.id || null);
@@ -42,25 +37,6 @@ export default function FundEntries({ rows, today }) {
   }
   const close = () => { setOpen(false); setEditingId(null); };
 
-  async function run(action, onOk) {
-    if (busyRef.current) return;
-    busyRef.current = true;
-    setBusy(true);
-    setMsg(null);
-    try {
-      const res = await action();
-      setMsg({ text: res.message, ok: res.status === 'ok' });
-      if (res.status === 'ok') {
-        onOk?.();
-        startTransition(() => router.refresh());
-      }
-    } catch {
-      setMsg({ text: 'เชื่อมต่อไม่สำเร็จ กรุณาลองใหม่ ข้อมูลที่กรอกยังอยู่', ok: false });
-    } finally {
-      busyRef.current = false;
-      setBusy(false);
-    }
-  }
   const onSubmit = (e) => { e.preventDefault(); run(() => saveFundEntryAction(editingId, form), close); };
   const onDelete = (r) => {
     if (window.confirm(`ลบ "${kindLabel(r.kind)}" วันที่ ${thaiDate(r.entry_date)} ยอด ${fmtMoney(r.amount)} บาท?`)) {
@@ -115,7 +91,7 @@ export default function FundEntries({ rows, today }) {
                   </select>
                 </label>
               )}
-              {moves && (
+              {hasPartner(form.kind) && (
                 <label style={lbl}>หุ้นส่วน
                   <input className="input" maxLength={100} value={form.partner} onChange={(e) => set('partner', stripDigits(e.target.value))} placeholder="เว้นว่าง = รวมทุกคน" />
                 </label>
@@ -126,7 +102,7 @@ export default function FundEntries({ rows, today }) {
             </div>
             <p className="muted" style={{ fontSize: 'var(--fs-sm)', margin: '10px 0 0' }}>{HINT[form.kind]}</p>
             <div style={{ marginTop: 12, display: 'flex', gap: 10, flexWrap: 'wrap' }}>
-              <button type="submit" className="btn btn-coffee" disabled={busy || isPending}>{busy ? 'กำลังบันทึก...' : 'บันทึก'}</button>
+              <button type="submit" className="btn btn-coffee" disabled={busy}>{busy ? 'กำลังบันทึก...' : 'บันทึก'}</button>
               <button type="button" className="btn btn-ghost" disabled={busy} onClick={() => { close(); setMsg(null); }}>ยกเลิก</button>
             </div>
           </form>

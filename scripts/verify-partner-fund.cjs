@@ -43,8 +43,29 @@ const uid = (k) => `00000000-0000-0000-0000-00000000000${U[k]}`;
   for (const bad of ["('payout','2027-01-01',10,null)", "('balance','2027-01-01',10,2026)", "('topup','2027-01-01',0,null)", "('x','2027-01-01',1,null)"])
     await assert.rejects(db.query(`insert into partner_fund_entries(kind,entry_date,amount,profit_year) values ${bad}`), /check constraint/);
   assert.equal((await db.query('delete from partner_fund_entries where id=$1 returning id', [id])).rows.length, 1);
+  // partner_shares: ล็อกแบบเดียวกัน
+  const addShare = (n) => db.query('insert into partner_shares(name,capital) values ($1,100) returning id', [n]);
+  await as('admin');
+  await addShare('ทดสอบ');
+  await assert.rejects(addShare('ทดสอบ'), /unique/);
+  await assert.rejects(db.query("insert into partner_shares(name,capital) values ('ข',0)"), /check constraint/);
+  for (const k of ['co-admin', 'manager', 'staff', 'loyalty_staff', 'off', null]) {
+    await as(k);
+    assert.equal((await db.query('select * from partner_shares')).rows.length, 0, `${k} ต้องไม่เห็นหุ้นส่วน`);
+    await assert.rejects(addShare('x'), /row-level security/);
+    assert.equal((await db.query('update partner_shares set capital=1 returning id')).rows.length, 0);
+    assert.equal((await db.query('delete from partner_shares returning id')).rows.length, 0);
+  }
+  await db.exec('reset role; set role anon');
+  await assert.rejects(db.query('select * from partner_shares'), /permission denied/);
+  await as('admin');
+  assert.equal((await db.query("update partner_shares set name='ใหม่' where name='ทดสอบ' returning id")).rows.length, 1);
+  assert.equal((await db.query("delete from partner_shares where name='ใหม่' returning id")).rows.length, 1);
+  const shares = (await db.query('select name, capital::float capital from partner_shares order by created_at, id')).rows;
+
   await db.exec('reset role');
+  assert.equal((await db.query("select count(*)::int n from audit_log where table_name='partner_shares' and action<>'INSERT'")).rows[0].n, 2);
   const log = (await db.query("select action, count(*)::int n from audit_log group by action order by action")).rows;
   assert.deepEqual(log.map((r) => r.action), ['DELETE', 'INSERT', 'UPDATE']);
-  console.log('partner-fund: all checks passed', JSON.stringify(totals));
+  console.log('partner-fund: all checks passed', JSON.stringify(totals), JSON.stringify(shares));
 })().catch((e) => { console.error(e); process.exit(1); });

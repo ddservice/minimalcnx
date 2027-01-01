@@ -77,4 +77,4 @@ Run `sql/add_startup_costs.sql` after `harden_security.sql` and `add_audit_foren
 
 Run `sql/add_lineman_rate_2025.sql` after `add_sales_day_edit_grants.sql` and before importing any sales dated before 2025-07-01. Idempotent; patches one line of `fn_guard_sales_day()` and aborts if the function does not look as expected. Re-running `harden_sales_staff.sql` or `add_sales_day_edit_grants.sql` restores the single rate, so run this again afterwards.
 
-Run `sql/add_partner_fund.sql` after `harden_security.sql` and `add_audit_forensics.sql` for `/admin/fund`. Idempotent; creates `partner_fund_entries` with one admin-only RLS policy and an audit trigger.
+Run `sql/add_partner_fund.sql` after `harden_security.sql` and `add_audit_forensics.sql` for `/admin/fund`. Idempotent; creates `partner_fund_entries` and `partner_shares`, each with one admin-only RLS policy and an audit trigger.

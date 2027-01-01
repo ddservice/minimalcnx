@@ -11,8 +11,9 @@ import { bangkokToday } from '../../../lib/sales-policy';
 import { daysInMonth } from '../../../lib/dashboard';
 import { profitGaps, BAKERY_CATEGORY } from '../../../lib/data-quality';
 import { fmtMoney, thaiDate, thaiMonthShort, thaiMonth } from '../../../lib/format';
-import { monthPnl, summarizeFund, PARTNERS, PAYOUT_RATE, RESERVE_MONTHS } from '../../../lib/partner-fund';
+import { monthPnl, summarizeFund, splitByShare, PAYOUT_RATE, RESERVE_MONTHS } from '../../../lib/partner-fund';
 import FundEntries from './fund-entries';
+import FundShares from './fund-shares';
 
 const Problem = ({ children }) => (
   <div className="card"><div className="card-body">
@@ -46,15 +47,17 @@ export default async function FundPage() {
     </AppShell>
   );
 
-  const [entriesRes, firstRes, costsRes, opexDefaults] = await Promise.all([
+  const [entriesRes, sharesRes, firstRes, costsRes, opexDefaults] = await Promise.all([
     supabase.from('partner_fund_entries').select('id, kind, entry_date, amount, profit_year, partner, note, created_at')
       .order('entry_date', { ascending: false }).order('created_at', { ascending: false }).limit(1000),
+    supabase.from('partner_shares').select('id, name, capital, note').order('created_at').order('id').limit(100),
     supabase.from('sales_daily').select('date').order('date').limit(1),
     supabase.from('startup_costs').select('total_amount').limit(1000),
     readBusinessConfig(supabase, 'opex_defaults', {}),
   ]);
-  if (entriesRes.error) {
-    return shell(<Problem>{['42P01', 'PGRST205'].includes(entriesRes.error.code)
+  const tableError = entriesRes.error || sharesRes.error;
+  if (tableError) {
+    return shell(<Problem>{['42P01', 'PGRST205'].includes(tableError.code)
       ? <>ยังไม่ได้รัน <code>sql/add_partner_fund.sql</code> ใน Supabase SQL Editor รันแล้วโหลดหน้านี้ใหม่</>
       : 'โหลดข้อมูลไม่สำเร็จ กรุณาโหลดหน้านี้ใหม่'}</Problem>);
   }
@@ -66,6 +69,7 @@ export default async function FundPage() {
   const months = labels.map((l) => monthPnl(raw.get(l) || { month: l }, opexDefaults)).filter((m) => m.hasData);
   const entries = entriesRes.data || [];
   const f = summarizeFund(months, entries);
+  const shares = splitByShare(sharesRes.data || [], f.payout);
   const costTotal = (costsRes.data || []).reduce((a, r) => a + Math.round(Number(r.total_amount || 0) * 100), 0) / 100;
 
   // เดือนที่ลงรายจ่ายไม่ครบ ทำให้กำไรสูงเกินจริง — ตรวจ 12 เดือนล่าสุด
@@ -83,7 +87,7 @@ export default async function FundPage() {
     return list.length ? { ...m, text: list.map((g) => g.text).join(', ') } : null;
   }))).filter(Boolean);
 
-  if (!months.length) return shell(<><p className="muted">ยังไม่มีเดือนที่จบแล้วให้สรุป</p><FundEntries rows={entries} today={today} /></>);
+  if (!months.length) return shell(<><p className="muted">ยังไม่มีเดือนที่จบแล้วให้สรุป</p><FundShares rows={shares} payout={null} /><FundEntries rows={entries} today={today} /></>);
 
   const by = (y) => y + 543;
   const none = f.available == null;
@@ -93,7 +97,7 @@ export default async function FundPage() {
     { k: 'other', label: 'ขนมและจิปาถะ' },
     { k: 'running', label: 'ค่าแรง ค่าเช่า น้ำไฟ และอื่นๆ' },
     { k: 'vat', label: 'VAT' },
-    { k: 'partnerPay', label: `เงินเดือนหุ้นส่วน ${PARTNERS} คน` },
+    { k: 'partnerPay', label: 'เงินเดือนหุ้นส่วน' },
     { k: 'profit', label: 'กำไรสุทธิ', strong: true },
     { k: 'avg', label: 'กำไรเฉลี่ยต่อเดือน' },
   ];
@@ -120,7 +124,7 @@ export default async function FundPage() {
         <Kpi label="ยอดเงินจริง" value={none ? '—' : fmtMoney(f.available)} sub={none ? 'ยังไม่ได้กรอก' : `นับเมื่อ ${thaiDate(f.balance.entry_date)}`} />
         <Kpi label="ควรเก็บสำรอง" value={fmtMoney(f.reserve)} sub={f.custom ? 'ตั้งเอง' : 'ระบบคำนวณ'} />
         <Kpi label="แบ่งกำไรได้อีก" value={none || !f.base ? '—' : fmtMoney(f.payout)} tone={f.payout > 0 ? 'good' : undefined}
-          sub={none ? 'รอยอดเงินจริง' : !f.base ? 'รอปิดปี' : f.payout > 0 ? `คนละ ${fmtMoney(f.perPartner)}` : 'ยังไม่ควรแบ่ง'} />
+          sub={none ? 'รอยอดเงินจริง' : !f.base ? 'รอปิดปี' : f.payout > 0 ? shares.length ? `รวม ${shares.length} คน ตามหุ้น` : 'รวมทุกคน' : 'ยังไม่ควรแบ่ง'} />
       </div>
 
       <div style={twoCol}>
@@ -150,13 +154,15 @@ export default async function FundPage() {
             {f.base && <Line label={`กำไรปี ${by(f.base.year)}`} value={f.base.profit} />}
             {f.base && <Line label={`เพดานแบ่ง ${PAYOUT_RATE * 100}%${f.paid ? ' หักที่แบ่งแล้ว' : ''}`} value={f.cap} />}
             {!none && <Line label={f.short ? 'ยังขาดจากเงินสำรอง' : 'เงินเหลือหลังสำรอง'} value={f.short || f.spare} />}
-            {!none && f.base && <Line label={`แบ่งได้คนละ (${PARTNERS} คน)`} value={f.perPartner} strong />}
+            {!none && f.base && <Line label="แบ่งได้รวมทุกคน" value={f.payout} strong />}
           </ul>
           <p className="muted" style={foot}>
             แบ่งได้ไม่เกินเงินที่เหลือหลังสำรองและไม่เกินเพดาน ปัดลงหลักพัน ยังไม่หักภาษี เป็นกรอบคำนวณ ให้สำนักงานบัญชียืนยันกำไรสะสมก่อนแบ่ง
           </p>
         </div>
       </div>
+
+      <FundShares rows={shares} payout={f.base ? f.payout : null} />
 
       <div className="card">
         <div className="card-head"><h2>กำไรขาดทุนรายปี</h2></div>

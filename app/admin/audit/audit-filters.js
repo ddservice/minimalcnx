@@ -18,6 +18,7 @@ const TABLES = [
   { value: 'redemption_history', label: 'แลกรางวัล' },
   { value: 'startup_costs', label: 'ต้นทุนเปิดร้าน' },
   { value: 'partner_fund_entries', label: 'เงินกองกลาง' },
+  { value: 'partner_shares', label: 'หุ้นส่วน' },
 ];
 const ACTIONS = [
   { value: '', label: 'ทุกการกระทำ' },

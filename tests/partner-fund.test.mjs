@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { parseFundEntry, monthPnl, byYear, suggestReserve, summarizeFund } from '../lib/partner-fund.js';
+import { parseFundEntry, parseShare, splitByShare, monthPnl, byYear, suggestReserve, summarizeFund } from '../lib/partner-fund.js';
 
 const OP = 'ค่าใช้จ่ายดำเนินการ', ST = 'ค่าแรงพนักงาน', TX = 'ภาษีและอื่นๆ';
 const kpi = (month, o = {}) => ({ month, income: 200000, expenses_reg: 100000, materials: [{ total: 90000 }], opex_items: [
@@ -38,7 +38,7 @@ test('ยอดแบ่งไม่เกินเงินเหลือห�
   // จ่ายหลังวันที่นับเงิน → หักทั้งเงินเหลือและเพดาน
   const after = summarizeFund(months, [bal(1000000), { kind: 'payout', entry_date: '2027-01-05', amount: 90000, profit_year: 2026 }]);
   assert.deepEqual([after.available, after.expected, after.cap, after.payout], [910000, 300000, 90000, 90000]);
-  assert.equal(summarizeFund(months, [bal(1000000), { kind: 'reserve', entry_date: '2026-01-01', amount: 950000 }]).payout, 48000);
+  assert.equal(summarizeFund(months, [bal(1000000), { kind: 'reserve', entry_date: '2026-01-01', amount: 950000 }]).payout, 50000);
   assert.equal(summarizeFund(months, [bal(500000, '2026-06-15')]).expected, 125000); // นับเฉพาะเดือนที่จบก่อนวันนั้น
 });
 
@@ -51,11 +51,28 @@ test('ฐานปันผลใช้ปีที่จบแล้วเท�
 
 test('ปฏิเสธค่าที่ผิดรูป', () => {
   const ok = { kind: 'payout', entry_date: '2027-01-01', amount: '30,000', profit_year: '2026', partner: ' ก ' };
-  assert.deepEqual(parseFundEntry(ok, '2027-01-02').row, { kind: 'payout', entry_date: '2027-01-01', amount: 30000, profit_year: 2026, partner: 'ก', note: null });
+  assert.deepEqual(parseFundEntry(ok, '2027-01-02').row, { kind: 'payout', entry_date: '2027-01-01', amount: 30000, profit_year: 2026, partner: null, note: null }); // แบ่งกำไรลงยอดรวม ไม่เก็บชื่อ
+  assert.equal(parseFundEntry({ ...ok, kind: 'topup' }, '2027-01-02').row.partner, 'ก');
   for (const bad of [{ kind: 'x' }, { entry_date: '2027-02-30' }, { entry_date: '2027-01-03' }, { amount: '-1' }, { amount: '' }, { amount: '0' }, { amount: '1e9' }, { profit_year: '' }, { profit_year: 2028 }]) {
     assert.ok(parseFundEntry({ ...ok, ...bad }, '2027-01-02').error, JSON.stringify(bad));
   }
   assert.equal(parseFundEntry({ kind: 'balance', entry_date: '2027-01-01', amount: '0', profit_year: 2026, partner: 'ก' }, '2027-01-02').row.profit_year, null);
+});
+
+test('แบ่งตามเงินลงหุ้น ผลรวมเท่ายอดเดิมทุกบาท', () => {
+  const s = [{ name: 'ก', capital: '300000.00' }, { name: 'ข', capital: 350000 }, { name: 'ค', capital: 350000 }];
+  const got = splitByShare(s, 150000);
+  assert.deepEqual(got.map((x) => x.amount), [45000, 52500, 52500]);
+  assert.deepEqual(got.map((x) => x.percent), [30, 35, 35]);
+  for (const total of [0, 1, 1000, 77777, 165000]) {
+    for (const caps of [[1, 1, 1], [300000, 350000, 350000], [0.01, 999999.99], [7]]) {
+      assert.equal(splitByShare(caps.map((capital) => ({ capital })), total).reduce((a, x) => a + x.amount, 0), total);
+    }
+  }
+  assert.deepEqual(splitByShare([], 1000), []);
+  assert.equal(splitByShare(s, null)[0].amount, 0);
+  assert.deepEqual(parseShare({ name: ' ก ', capital: '300,000' }).row, { name: 'ก', capital: 300000, note: null });
+  for (const bad of [{ name: ' ' }, { capital: '0' }, { capital: '-5' }, { capital: '' }]) assert.ok(parseShare({ name: 'ก', capital: '1', ...bad }).error);
 });
 
 test('หน้า, action, เมนู และ RLS ล็อกเฉพาะ admin', () => {
@@ -63,7 +80,7 @@ test('หน้า, action, เมนู และ RLS ล็อกเฉพา�
   assert.match(read('app/admin/fund/page.js'), /if \(!isAdmin\) redirect/);
   assert.match(read('app/admin/fund/actions.js'), /if \(!a\.isAdmin\)/);
   const sql = read('sql/add_partner_fund.sql');
-  assert.match(sql, /p\.role = 'admin' and p\.is_active/);
+  assert.equal(sql.match(/p\.role = 'admin' and p\.is_active/g).length, 4); // using + with check ของสองตาราง
   assert.doesNotMatch(sql, /'co-admin'/);
   const before = read('components/sidebar.js').split("href: '/admin/fund'")[0];
   assert.ok(before.lastIndexOf('? [') > before.lastIndexOf('docTab =') && /const tabs = isAdmin/.test(before));

@@ -11,7 +11,7 @@ import AuditPurge from './audit-purge';
 const VALID_TABLES = new Set([
   'sales_daily', 'expenses', 'business_config', 'profiles',
   'auth', 'access', 'admin', 'reports',
-  'customers', 'point_transactions', 'redemption_history', 'documents', 'startup_costs', 'partner_fund_entries',
+  'customers', 'point_transactions', 'redemption_history', 'documents', 'startup_costs', 'partner_fund_entries', 'partner_shares',
 ]);
 const VALID_ACTIONS = new Set([
   'INSERT', 'UPDATE', 'DELETE',
