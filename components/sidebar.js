@@ -41,6 +41,7 @@ export default function Sidebar({ name, role, isAdmin, allowed, mobileOpen, setM
     ? [
         ...visible,
         ...docTab,
+        { href: '/admin/fund', label: 'กำไรและกองกลาง', icon: 'ti-scale' },
         { href: '/admin/costs', label: 'ต้นทุนเปิดร้าน', icon: 'ti-wallet' },
         { href: '/admin', label: 'ผู้ใช้งาน', icon: 'ti-users' },
         { href: '/admin/audit', label: 'ประวัติการใช้งาน', icon: 'ti-history' },

@@ -198,3 +198,11 @@ Verification for this batch: 63 unit tests, production build, 24 isolated Postgr
 - `total_amount` is what was paid and may differ from quantity × unit price (shipping, discounts); it is only computed when left blank.
 - Real rows were imported with a private SQL file outside git; `source_ref` (sheet row) makes that import idempotent.
 - Check access on PGlite: `node scripts/verify-startup-costs.cjs`.
+
+## Profit and partner fund, Super Admin only (2027-01-01)
+
+- `/admin/fund` (`app/admin/fund/`, `lib/partner-fund.js`, `sql/add_partner_fund.sql`). Same lock as `/admin/costs`: sidebar entry for `role = admin` only, not in `NAV_TABS`, one RLS policy, audited by trigger.
+- Profit per month comes from `get_months_kpis` + `computeEffectiveOpex()`, so it always matches dashboard and analytics. Only finished months count. `salary_dir` (the three partners' 12,000 each) is an expense there and is shown on its own line.
+- **Expected money** = accumulated profit + top-ups − payouts − opening costs returned. It is compared with the latest `balance` entry as of that date. Without a balance entry the page shows no payout figure on purpose.
+- **Reserve** = 2 months of shop cost (without VAT and partner pay) + 1 month of VAT, 12-month average, rounded up to 10,000; a `reserve` entry overrides it. **Payout** = the smaller of money left after the reserve and 60% of the last full year's profit less payouts already tagged with that `profit_year`, rounded down to 1,000 per partner.
+- `partner_fund_entries` never feeds expenses or profit. Check access on PGlite: `node scripts/verify-partner-fund.cjs`.

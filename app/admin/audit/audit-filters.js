@@ -17,6 +17,7 @@ const TABLES = [
   { value: 'point_transactions', label: 'ธุรกรรมแต้ม' },
   { value: 'redemption_history', label: 'แลกรางวัล' },
   { value: 'startup_costs', label: 'ต้นทุนเปิดร้าน' },
+  { value: 'partner_fund_entries', label: 'เงินกองกลาง' },
 ];
 const ACTIONS = [
   { value: '', label: 'ทุกการกระทำ' },
