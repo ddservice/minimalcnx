@@ -11,6 +11,7 @@ import DateField from '../../components/date-field';
 import Icon from '../../components/icon';
 import { priceWarning } from '../../lib/cost-prices';
 import { thaiDate } from '../../lib/format';
+import { addPurchase } from '../../lib/repeat-purchase';
 import { saveExpensesAction } from './actions';
 
 const MATERIAL_CATEGORY = 'ต้นทุนวัตถุดิบ';
@@ -36,7 +37,7 @@ function rowTotal(r) {
   return Math.round((r.vat ? price * 1.07 : price) * qty * 100) / 100;
 }
 
-export default function ExpenseForm({ date, category, catalog = [], onCategory }) {
+export default function ExpenseForm({ date, category, catalog = [], purchases = [], onCategory }) {
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
   const [msg, setMsg] = useState(null);
@@ -56,6 +57,13 @@ export default function ExpenseForm({ date, category, catalog = [], onCategory }
     setRows(rows.map((r, idx) => (idx === i ? { ...r, [k]: v } : r)));
   const addRow = () => setRows([...rows, { ...emptyRow(), supplier: isMaterial ? lastSupplier : '' }]);
   const removeRow = (i) => setRows(rows.length > 1 ? rows.filter((_, idx) => idx !== i) : rows);
+
+  function repeatPurchase(round) {
+    setMsg(null);
+    if (isMaterial && SUPPLIER_KEYS.includes(round.supplier)) setLastSupplier(round.supplier);
+    setRows((cur) => addPurchase(cur, round));
+  }
+  const copied = rows.some((r) => r.copied);
 
   // เลือกซัพพลายเออร์ → เคลียร์รายการ (รายการเปลี่ยนตามเจ้า) + จำไว้ให้แถวถัดไป
   function onSupplier(i, sup) {
@@ -151,8 +159,43 @@ export default function ExpenseForm({ date, category, catalog = [], onCategory }
         </div>
       </div>
 
+      {purchases.length > 0 && (
+        <section style={card} aria-labelledby="repeat-heading">
+          <h2 id="repeat-heading" className="repeat-title">ซื้อเหมือนครั้งก่อน</h2>
+          <div className="repeat-list">
+            {purchases.map((p) => (
+              <button key={p.supplier} type="button" className="repeat-btn" onClick={() => repeatPurchase(p)}>
+                <strong>{p.supplier}</strong>
+                <span>{thaiDate(p.date, false)}, {p.rows.length} รายการ</span>
+              </button>
+            ))}
+          </div>
+          {copied && (
+            <div className="repeat-note" role="status">
+              <span>เติมจำนวนและราคาของครั้งก่อนให้แล้ว แก้ให้ตรงกับบิล และลบรายการที่ไม่ได้ซื้อ</span>
+              <button type="button" className="link-btn" onClick={() => setRows([emptyRow()])}>ล้างทั้งหมด</button>
+            </div>
+          )}
+        </section>
+      )}
+
       {/* รายการ */}
-      {rows.map((r, i) => (
+      {rows.map((r, i) => (r.copied ? (
+        <div key={i} className="repeat-row">
+          <div className="repeat-name">
+            <strong>{i + 1}. {r.item_name}</strong>
+            <span>{[r.supplier, r.unit, r.payment_method].filter(Boolean).join(', ')}</span>
+            <button type="button" onClick={() => setRow(i, 'copied', false)}>แก้ช่องอื่น</button>
+          </div>
+          <label>จำนวน<NumberInput value={r.quantity} onChange={(v) => setRow(i, 'quantity', v)} style={inp} /></label>
+          <label>ราคา/หน่วย<NumberInput value={r.unit_price} onChange={(v) => setRow(i, 'unit_price', v)} style={inp} /></label>
+          <label className="repeat-vat"><input type="checkbox" checked={r.vat} onChange={(e) => setRow(i, 'vat', e.target.checked)} />VAT 7%</label>
+          <div className="repeat-sum">{fmt(rowTotal(r))} ฿</div>
+          <button type="button" style={btnRemove} aria-label={`ลบ ${r.item_name}`}
+            onClick={() => setRows(rows.length > 1 ? rows.filter((_, idx) => idx !== i) : [emptyRow()])}>ลบ</button>
+          <div className="repeat-warn"><PriceWarning row={r} date={date} category={category} catalog={catalog} /></div>
+        </div>
+      ) : (
         <div key={i} style={card}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
             <strong style={{ fontSize: 'var(--fs-base)', color: 'var(--muted)' }}>รายการที่ {i + 1}</strong>
@@ -224,7 +267,7 @@ export default function ExpenseForm({ date, category, catalog = [], onCategory }
             {r.vat && <span style={{ color: 'var(--muted)', fontSize: 'var(--fs-xs)' }}> (รวม VAT)</span>}
           </div>
         </div>
-      ))}
+      )))}
 
       <button type="button" onClick={addRow} style={btnAdd}>+ เพิ่มรายการ</button>
 

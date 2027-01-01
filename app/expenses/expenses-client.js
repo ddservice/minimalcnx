@@ -7,7 +7,7 @@ import ExpenseList from './expense-list';
 import AccessBanner from '../../components/access-banner';
 import DateField from '../../components/date-field';
 
-export default function ExpensesClient({ date, initialCategory, allExisting, catalog, access = {}, canDelete = false, attachments = [], canManageDocuments = false, attachmentsAvailable = false }) {
+export default function ExpensesClient({ date, initialCategory, allExisting, catalog, purchases = {}, access = {}, canDelete = false, attachments = [], canManageDocuments = false, attachmentsAvailable = false }) {
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
   const [category, setCategory] = useState(initialCategory);
@@ -25,7 +25,7 @@ export default function ExpensesClient({ date, initialCategory, allExisting, cat
   return (
     <>
       {access.create ? (
-        <ExpenseForm key={category} date={date} category={category} onCategory={setCategory} catalog={catForCat} />
+        <ExpenseForm key={category} date={date} category={category} onCategory={setCategory} catalog={catForCat} purchases={purchases[category] || []} />
       ) : (
         <>
           <AccessBanner level={access.level || 'view'} />

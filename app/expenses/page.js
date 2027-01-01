@@ -6,6 +6,10 @@ import { canDeleteOnPage } from '../../lib/perms';
 import ExpensesClient from './expenses-client';
 import Link from 'next/link';
 import { hasVat, paidUnitPrice } from '../../lib/cost-prices';
+import { lastPurchases } from '../../lib/repeat-purchase';
+import { lastMaterialDate, materialsOverdue } from '../../lib/data-quality';
+import { thaiDate } from '../../lib/format';
+import DataAlert from '../../components/data-alert';
 
 function todayISO() {
   const now = new Date(Date.now() + 7 * 60 * 60 * 1000);
@@ -41,7 +45,7 @@ export default async function ExpensesPage({ searchParams }) {
   // catalog: รายการล่าสุดต่อ (หมวด+ชื่อ) พร้อมหน่วย/ราคา — จำหน่วยของสินค้าเดิม
   const { data: recent } = await supabase
     .from('expenses')
-    .select('category, item_name, subcategory, unit, unit_price, quantity, total_amount, date, logged_at')
+    .select('category, item_name, subcategory, unit, unit_price, quantity, total_amount, date, logged_at, payment_method, item_key, bakery_invoice_id')
     .order('logged_at', { ascending: false })
     .limit(800);
   const histMap = {};
@@ -70,13 +74,25 @@ export default async function ExpensesPage({ searchParams }) {
     });
   });
 
+  const canCreate = !!caps['/expenses'].create;
+  const purchases = canCreate
+    ? Object.fromEntries(EXPENSE_CATEGORY_VALUES.map((c) => [c, lastPurchases(recent, c, date)]))
+    : {};
+  const overdue = canCreate ? materialsOverdue(await lastMaterialDate(supabase, todayISO()), todayISO()) : null;
+
   return (
     <AppShell role={role} name={name} isAdmin={isAdmin} allowed={allowed}>
       <PageHeader title="บันทึกรายจ่าย">
         {allowed.includes('/analytics') && <Link className="link-btn" href="/analytics/prices">ราคาต้นทุน</Link>}
         {['admin', 'co-admin'].includes(role) && allowed.includes('/reports') && <Link className="link-btn" href="/expenses/bakery">ต้นทุนและกำไรขนม</Link>}
       </PageHeader>
+      {overdue && (
+        <DataAlert title={`ยังไม่ได้ลงค่าวัตถุดิบ ${overdue.days} วัน`}>
+          <p>ลงไว้ถึงวันที่ {thaiDate(overdue.last)} กำไรที่เห็นจะสูงเกินจริงจนกว่าจะลงครบ</p>
+        </DataAlert>
+      )}
       <ExpensesClient
+        purchases={purchases}
         date={date}
         initialCategory={initialCategory}
         allExisting={existing || []}

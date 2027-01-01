@@ -8,7 +8,7 @@ import MonthPicker from '../reports/month-picker';
 import { currentMonthInput, monthInputToLabel } from '../../lib/opex';
 import { prevMonthInput, cutoffDay, missingSalesDays, summarizeMonth, pctChange } from '../../lib/dashboard';
 import { readBusinessConfig } from '../../lib/config-store';
-import { monthGaps, recentMissingDays, needsTodayReminder } from '../../lib/data-quality';
+import { monthGaps, recentMissingDays, needsTodayReminder, lastMaterialDate, materialsOverdue } from '../../lib/data-quality';
 import RevenueChart from '../reports/revenue-chart';
 
 const ACTIONS = [
@@ -51,10 +51,11 @@ export default async function DashboardPage({ searchParams }) {
   const prevInput = prevMonthInput(monthInput);
   const prevLabel = monthInputToLabel(prevInput);
 
-  const [{ data: summary }, { data: prevSummary }, opexDefaults] = await Promise.all([
+  const [{ data: summary }, { data: prevSummary }, opexDefaults, lastMaterial] = await Promise.all([
     supabase.rpc('get_monthly_summary', { p_month_label: ml }),
     supabase.rpc('get_monthly_summary', { p_month_label: prevLabel }),
     readBusinessConfig(supabase, 'opex_defaults', {}),
+    isThisMonth ? lastMaterialDate(supabase, todayISO()) : null,
   ]);
 
   const salesDates = (summary?.sales || []).map((s) => String(s.date).slice(0, 10));
@@ -89,7 +90,8 @@ export default async function DashboardPage({ searchParams }) {
   const canOpenSales = !allowed || allowed.includes('/sales');
 
   const canOpen = (href) => !allowed || allowed.includes(href);
-  const needMaterials = gaps.some((g) => g.key === 'materials');
+  const overdue = materialsOverdue(lastMaterial, todayISO());
+  const needMaterials = !!overdue || gaps.some((g) => g.key === 'materials');
   const needOpex = gaps.some((g) => g.key === 'staff' || g.key === 'operating');
   const gapText = (keys) => gaps.filter((g) => keys.includes(g.key)).map((g) => g.text).join(' และ');
   const nothingPending = !remindToday && !missing.length && !needMaterials && !needOpex;
@@ -144,7 +146,7 @@ export default async function DashboardPage({ searchParams }) {
               </li>
             )}
             {needMaterials && (
-              <li>{gapText(['materials'])}
+              <li>{overdue ? `ยังไม่ได้ลงค่าวัตถุดิบ ${overdue.days} วัน ลงไว้ถึงวันที่ ${thaiDate(overdue.last)}` : gapText(['materials'])}
                 {canOpen('/expenses') && <div className="row-actions"><Link className="link-btn" href="/expenses">ลงรายจ่าย</Link></div>}
               </li>
             )}
