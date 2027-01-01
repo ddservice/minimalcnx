@@ -16,6 +16,7 @@ const TABLES = [
   { value: 'customers', label: 'ลูกค้าสะสมแต้ม' },
   { value: 'point_transactions', label: 'ธุรกรรมแต้ม' },
   { value: 'redemption_history', label: 'แลกรางวัล' },
+  { value: 'startup_costs', label: 'ต้นทุนเปิดร้าน' },
 ];
 const ACTIONS = [
   { value: '', label: 'ทุกการกระทำ' },

@@ -86,4 +86,7 @@ select
   (to_regclass('public.bakery_invoices') is not null
     and to_regclass('public.bakery_pos_imports') is not null
     and to_regclass('public.bakery_item_mappings') is not null
-    and exists(select 1 from information_schema.columns where table_schema='public' and table_name='expenses' and column_name='bakery_invoice_id')) as add_bakery_cost_review;
+    and exists(select 1 from information_schema.columns where table_schema='public' and table_name='expenses' and column_name='bakery_invoice_id')) as add_bakery_cost_review,
+  -- ต้นทุนเปิดร้าน: ต้องเปิด RLS และมี policy เดียว (admin only)
+  exists (select 1 from pg_class c where c.oid = to_regclass('public.startup_costs') and c.relrowsecurity
+            and (select count(*) from pg_policies where schemaname = 'public' and tablename = 'startup_costs') = 1) as add_startup_costs;

@@ -38,6 +38,7 @@ const TABLE_LABEL = {
   expenses: 'รายจ่าย',
   business_config: 'ตั้งค่าระบบ',
   documents: 'เอกสารของร้าน',
+  startup_costs: 'ต้นทุนเปิดร้าน',
   profiles: 'บัญชีผู้ใช้',
   auth: 'การเข้าสู่ระบบ',
   access: 'สิทธิ์',

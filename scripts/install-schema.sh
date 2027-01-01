@@ -47,6 +47,7 @@ FILES=(
   add_missing_sales_days.sql
   add_sales_reconciliation.sql
   add_bakery_cost_review.sql
+  add_startup_costs.sql
   new_instance_finalize.sql
 )
 

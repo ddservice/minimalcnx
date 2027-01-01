@@ -189,3 +189,12 @@ Also ported ✅: **ON CONFLICT partial index fix in `sql/fix_bugs.sql` & `sql/fi
 Verification for this batch: 63 unit tests, production build, 24 isolated PostgreSQL access/attachment checks, and browser checks against a mock backend for login-to-sales, hidden navigation, date/page redirects, export denial, single-save read-only state, mobile overflow, private receipt upload/linking and metadata edit retaining the original file. Screenshots were visually checked. These checks do not establish live migration or account-provisioning status.
 
 **2026-10-22 follow-up:** donut alone may correct today's sales repeatedly until midnight Asia/Bangkok. Staff access remains sales=create with all other tabs hidden; individual grant overrides the sales form's existing-row lock for that account only. Other Staff still need a manager to correct a saved row. The date picker remains locked and the form explains the midnight cutoff.
+
+## Opening costs, Super Admin only (2027-01-01)
+
+- `/admin/costs` (`app/admin/costs/`, `lib/startup-costs.js`, `sql/add_startup_costs.sql`) replaces the owner's Google Sheet tabs for opening investment and shop supplies. Sidebar entry only for `role = admin`; it is deliberately not in `NAV_TABS`, so the permission matrix cannot grant it.
+- The boundary is the single RLS policy `startup_costs: admin only` (active admin). Co-admin gets zero rows even through the API. Changes are audited by trigger and `audit_log` is admin-read only.
+- Investment is **not** an expense: nothing here feeds dashboard, reports, analytics or exports.
+- `total_amount` is what was paid and may differ from quantity × unit price (shipping, discounts); it is only computed when left blank.
+- Real rows were imported with a private SQL file outside git; `source_ref` (sheet row) makes that import idempotent.
+- Check access on PGlite: `node scripts/verify-startup-costs.cjs`.
