@@ -1,7 +1,7 @@
 // GP delivery + net_revenue — ต้องเท่ากับ dashboard เดิมเป๊ะ (CLAUDE.md "Domain formulas")
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { GP_RATES, gpNet, computeNetRevenue, computeSalesReconciliation } from '../lib/gp.js';
+import { GP_RATES, gpRate, gpNet, computeNetRevenue, computeSalesReconciliation } from '../lib/gp.js';
 
 test('Mae Rim Nov 12–17: LINE MAN is included once and each channel is rounded', () => {
   const rows = [
@@ -63,4 +63,13 @@ test('net_revenue ไม่รวมรายได้ขนม/ต้นทุ�
     coffee_price: 55,
   });
   assert.equal(net, 1000);
+});
+
+test('LINE MAN คิด 9.63% ก่อน 1 ก.ค. 2025 แล้วกลับเป็นอัตราปกติ', () => {
+  assert.equal(gpRate('lineman', '2025-06-30'), 0.0963);
+  assert.equal(gpRate('lineman', '2025-07-01'), 0.321);
+  assert.equal(gpRate('lineman'), 0.321);
+  assert.equal(gpRate('grab', '2025-03-01'), 0.321);
+  assert.equal(gpNet('lineman', 1000, '2025-02-01'), 903.7);
+  assert.equal(computeNetRevenue({ date: '2025-02-02', kshop_amount: 3550, cash_amount: 1790, lineman_before_gp: 297 }), 5608.4);
 });

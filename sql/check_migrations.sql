@@ -89,4 +89,5 @@ select
     and exists(select 1 from information_schema.columns where table_schema='public' and table_name='expenses' and column_name='bakery_invoice_id')) as add_bakery_cost_review,
   -- ต้นทุนเปิดร้าน: ต้องเปิด RLS และมี policy เดียว (admin only)
   exists (select 1 from pg_class c where c.oid = to_regclass('public.startup_costs') and c.relrowsecurity
-            and (select count(*) from pg_policies where schemaname = 'public' and tablename = 'startup_costs') = 1) as add_startup_costs;
+            and (select count(*) from pg_policies where schemaname = 'public' and tablename = 'startup_costs') = 1) as add_startup_costs,
+  (position('2025-07-01' in coalesce(pg_get_functiondef(to_regprocedure('public.fn_guard_sales_day()')), '')) > 0) as add_lineman_rate_2025;

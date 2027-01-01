@@ -74,3 +74,5 @@ Run **sql/add_expense_documents.sql** after add_documents.sql: nullable document
 - **`sql/add_missing_sales_days.sql` (2026-12-26)** — run after `harden_sales_staff.sql` (uses `fn_page_cap`), in every shop, before deploying the data-quality alerts. Adds the read-only `get_missing_sales_days()`; idempotent, changes no data. Until it is run, `/sales` works but shows no missing-day banner. `check_migrations.add_missing_sales_days` detects it. Isolated check: `scripts/verify-missing-sales-days.cjs` (PGlite).
 
 Run `sql/add_startup_costs.sql` after `harden_security.sql` and `add_audit_forensics.sql` for `/admin/costs`. Idempotent; creates `startup_costs` with one admin-only RLS policy and an audit trigger. Check column: `add_startup_costs`.
+
+Run `sql/add_lineman_rate_2025.sql` after `add_sales_day_edit_grants.sql` and before importing any sales dated before 2025-07-01. Idempotent; patches one line of `fn_guard_sales_day()` and aborts if the function does not look as expected. Re-running `harden_sales_staff.sql` or `add_sales_day_edit_grants.sql` restores the single rate, so run this again afterwards.

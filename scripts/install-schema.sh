@@ -48,6 +48,7 @@ FILES=(
   add_sales_reconciliation.sql
   add_bakery_cost_review.sql
   add_startup_costs.sql
+  add_lineman_rate_2025.sql
   new_instance_finalize.sql
 )
 

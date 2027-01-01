@@ -93,8 +93,8 @@ export default function SalesForm({
   // ── live preview ──
   const shopeeNet = gpNet('shopee', f.shopee_before_gp);
   const grabNet = gpNet('grab', f.grab_before_gp);
-  const linemanNet = gpNet('lineman', f.lineman_before_gp);
-  const { expectedPos, gross, net: netRevenue } = computeSalesReconciliation(f);
+  const linemanNet = gpNet('lineman', f.lineman_before_gp, date);
+  const { expectedPos, gross, net: netRevenue } = computeSalesReconciliation({ ...f, date });
   const shopTotal = (Number(f.cash_amount) || 0) + (Number(f.kshop_amount) || 0);
   const freeCupCost =
     Math.round((Number(f.free_cups) || 0) * (Number(f.coffee_price) || 0) * 100) /
