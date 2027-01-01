@@ -305,7 +305,7 @@ export function printMonthlyReport({
     <div><strong>วันที่และเวลาพิมพ์เอกสาร:</strong> ${esc(printDateStr)}</div>
   </div>
 
-  ${gaps.length ? `<div style="border:1px solid var(--p-ink); padding:6px 10px; margin-bottom:10px;"><b>ข้อมูลยังไม่ครบ ตัวเลขกำไรเป็นเบื้องต้น:</b> ${esc(gaps.join(' · '))}</div>` : ''}
+  ${gaps.length ? `<div style="border:1px solid var(--p-ink); padding:6px 10px; margin-bottom:10px;"><b>ตัวเลขกำไรเป็นเบื้องต้น:</b> ${esc(gaps.join(' · '))}</div>` : ''}
 
   <!-- สรุปภาพรวมทางการเงิน -->
   <div class="summary-grid">

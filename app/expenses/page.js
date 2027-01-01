@@ -7,7 +7,7 @@ import ExpensesClient from './expenses-client';
 import Link from 'next/link';
 import { hasVat, paidUnitPrice } from '../../lib/cost-prices';
 import { lastPurchases } from '../../lib/repeat-purchase';
-import { lastMaterialDate, materialsOverdue } from '../../lib/data-quality';
+import { overdueCosts } from '../../lib/data-quality';
 import { thaiDate } from '../../lib/format';
 import DataAlert from '../../components/data-alert';
 
@@ -78,7 +78,7 @@ export default async function ExpensesPage({ searchParams }) {
   const purchases = canCreate
     ? Object.fromEntries(EXPENSE_CATEGORY_VALUES.map((c) => [c, lastPurchases(recent, c, date)]))
     : {};
-  const overdue = canCreate ? materialsOverdue(await lastMaterialDate(supabase, todayISO()), todayISO()) : null;
+  const overdue = canCreate ? await overdueCosts(supabase, todayISO()) : {};
 
   return (
     <AppShell role={role} name={name} isAdmin={isAdmin} allowed={allowed}>
@@ -86,9 +86,12 @@ export default async function ExpensesPage({ searchParams }) {
         {allowed.includes('/analytics') && <Link className="link-btn" href="/analytics/prices">ราคาต้นทุน</Link>}
         {['admin', 'co-admin'].includes(role) && allowed.includes('/reports') && <Link className="link-btn" href="/expenses/bakery">ต้นทุนและกำไรขนม</Link>}
       </PageHeader>
-      {overdue && (
-        <DataAlert title={`ยังไม่ได้ลงค่าวัตถุดิบ ${overdue.days} วัน`}>
-          <p>ลงไว้ถึงวันที่ {thaiDate(overdue.last)} กำไรที่เห็นจะสูงเกินจริงจนกว่าจะลงครบ</p>
+      {(overdue.materials || overdue.bakery) && (
+        <DataAlert title="รายจ่ายค้าง กำไรที่เห็นจะสูงเกินจริงจนกว่าจะลงครบ">
+          <ul>
+            {overdue.materials && <li>ค่าวัตถุดิบ ลงไว้ถึงวันที่ {thaiDate(overdue.materials.last)} ({overdue.materials.days} วันก่อน)</li>}
+            {overdue.bakery && <li>ต้นทุนขนม ลงไว้ถึงวันที่ {thaiDate(overdue.bakery.last)} ({overdue.bakery.days} วันก่อน) แต่ยังขายขนมอยู่</li>}
+          </ul>
         </DataAlert>
       )}
       <ExpensesClient

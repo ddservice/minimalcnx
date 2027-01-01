@@ -10,7 +10,8 @@ import DataTable from '../../components/data-table';
 import { readBusinessConfig } from '../../lib/config-store';
 import Kpi from '../../components/kpi';
 import DataAlert from '../../components/data-alert';
-import { profitGaps } from '../../lib/data-quality';
+import { daysInMonth } from '../../lib/dashboard';
+import { profitGaps, BAKERY_CATEGORY } from '../../lib/data-quality';
 import { bangkokToday } from '../../lib/sales-policy';
 
 const isMonth = (s) => /^\d{4}-\d{2}$/.test(s || '');
@@ -37,7 +38,8 @@ function fromKpi(row, opexDefaults = {}) {
   // computeEffectiveOpex คาดหวังแถว expenses ที่มี item_key + total_amount
   const opex = computeEffectiveOpex(row.opex_items || [], opexDefaults);
   const exp = reg + opex;
-  const hasData = !!(row.has_data || income > 0 || exp > 0);
+  // ไม่ดู exp: ค่าดำเนินการตั้งต้นทำให้ทุกเดือนที่ยังมาไม่ถึงดูเหมือนขาดทุน
+  const hasData = !!(row.has_data || income > 0);
   // null = RPC รุ่นเก่าที่ยังไม่คืน free_cups (ยังไม่ได้รัน add_analytics_range_kpis.sql รอบใหม่)
   // ต่างจาก 0 ที่แปลว่า "เดือนนั้นไม่มีแก้วฟรีจริงๆ" — หน้าเว็บจะได้ไม่โชว์ 0 หลอกตา
   const freeCups = row.free_cups == null ? null : Number(row.free_cups);
@@ -112,12 +114,27 @@ export default async function AnalyticsPage({ searchParams }) {
 
   // หน้านี้ไม่มีวันที่รายแถว จึงไม่ตรวจวันยอดขายที่ขาด (ดูได้ที่หน้าภาพรวม/สรุป)
   const today = bangkokToday();
+  const gapsOf = (mo, row, bakeryMissing) => profitGaps({
+    monthInput: mo.input, todayISO: today, hasSales: row.income > 0,
+    hasMaterials: row.materials.length > 0, opexRows: row.opexRows, bakeryMissing,
+  });
+  // RPC ไม่บอกเรื่องขนม จึงถามเพิ่มเฉพาะเดือนที่จบแล้วและอย่างอื่นครบ (เดือนที่ขาดอย่างอื่นไม่ถูกนับอยู่แล้ว)
+  const noBakery = new Set();
+  await Promise.all([...labelSet.values()].map(async (mo) => {
+    const row = byLabel[mo.label];
+    if (!row || !(row.income > 0) || mo.input >= today.slice(0, 7) || gapsOf(mo, row, false).length) return;
+    const [start, end] = [`${mo.input}-01`, `${mo.input}-${daysInMonth(mo.input)}`];
+    const [cost, sold] = await Promise.all([
+      supabase.from('expenses').select('id').eq('category', BAKERY_CATEGORY).is('item_key', null).gte('date', start).lte('date', end).limit(1),
+      supabase.from('sales_daily').select('date').gte('date', start).lte('date', end).gt('pastry_revenue', 0).limit(1),
+    ]);
+    if (!cost.error && !cost.data?.length && sold.data?.length) noBakery.add(mo.label);
+  }));
   const evaluate = (mo) => {
-    const row = byLabel[mo.label] || { income: 0, exp: 0, profit: 0, hasData: false, materials: [], freeCups: null };
-    const gaps = profitGaps({
-      monthInput: mo.input, todayISO: today, hasSales: row.income > 0,
-      hasMaterials: row.materials.length > 0, opexRows: row.opexRows,
-    });
+    const found = byLabel[mo.label] || { income: 0, exp: 0, profit: 0, hasData: false, materials: [], freeCups: null };
+    // เดือนที่ยังไม่จบและยังไม่มียอดขาย มีแต่ค่าใช้จ่ายประจำ ไม่ใช่ขาดทุน
+    const row = mo.input >= today.slice(0, 7) && !(found.income > 0) ? { ...found, hasData: false } : found;
+    const gaps = gapsOf(mo, row, noBakery.has(mo.label));
     // เดือนที่ยังไม่จบไม่นับเป็นเดือนครบ — เอาครึ่งเดือนไปเฉลี่ยกับเดือนเต็มไม่ได้
     const inProgress = mo.input >= today.slice(0, 7);
     return { label: mo.label, ...row, gaps, inProgress, complete: row.hasData && !inProgress && !gaps.length };

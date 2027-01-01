@@ -8,7 +8,7 @@ import MonthPicker from '../reports/month-picker';
 import { currentMonthInput, monthInputToLabel } from '../../lib/opex';
 import { prevMonthInput, cutoffDay, missingSalesDays, summarizeMonth, pctChange } from '../../lib/dashboard';
 import { readBusinessConfig } from '../../lib/config-store';
-import { monthGaps, recentMissingDays, needsTodayReminder, lastMaterialDate, materialsOverdue } from '../../lib/data-quality';
+import { monthGaps, recentMissingDays, needsTodayReminder, overdueCosts, profitView, BAKERY_CATEGORY } from '../../lib/data-quality';
 import RevenueChart from '../reports/revenue-chart';
 
 const ACTIONS = [
@@ -51,11 +51,11 @@ export default async function DashboardPage({ searchParams }) {
   const prevInput = prevMonthInput(monthInput);
   const prevLabel = monthInputToLabel(prevInput);
 
-  const [{ data: summary }, { data: prevSummary }, opexDefaults, lastMaterial] = await Promise.all([
+  const [{ data: summary }, { data: prevSummary }, opexDefaults, overdue] = await Promise.all([
     supabase.rpc('get_monthly_summary', { p_month_label: ml }),
     supabase.rpc('get_monthly_summary', { p_month_label: prevLabel }),
     readBusinessConfig(supabase, 'opex_defaults', {}),
-    isThisMonth ? lastMaterialDate(supabase, todayISO()) : null,
+    isThisMonth ? overdueCosts(supabase, todayISO()) : {},
   ]);
 
   const salesDates = (summary?.sales || []).map((s) => String(s.date).slice(0, 10));
@@ -74,6 +74,8 @@ export default async function DashboardPage({ searchParams }) {
   const cur = summarizeMonth(summary, opexDefaults);
   const { income, totalExp, profit, totalCups, pastryPieces, freeCups } = cur;
 
+  const view = profitView({ profit, gaps, hasSales: salesDates.length > 0, monthInput, todayISO: todayISO() });
+
   // เดือนนี้ยังไม่จบ → เทียบกับช่วงวันเดียวกันของเดือนก่อน (1..upto) ไม่งั้นครึ่งเดือนจะแพ้เดือนเต็มเสมอ
   // เดือนที่จบแล้ว → เทียบเต็มเดือนต่อเต็มเดือน
   const prevHasData = (prevSummary?.sales || []).length > 0;
@@ -90,11 +92,11 @@ export default async function DashboardPage({ searchParams }) {
   const canOpenSales = !allowed || allowed.includes('/sales');
 
   const canOpen = (href) => !allowed || allowed.includes(href);
-  const overdue = materialsOverdue(lastMaterial, todayISO());
-  const needMaterials = !!overdue || gaps.some((g) => g.key === 'materials');
+  const needBakery = !!overdue.bakery || gaps.some((g) => g.key === 'bakery');
+  const needMaterials = !!overdue.materials || gaps.some((g) => g.key === 'materials');
   const needOpex = gaps.some((g) => g.key === 'staff' || g.key === 'operating');
   const gapText = (keys) => gaps.filter((g) => keys.includes(g.key)).map((g) => g.text).join(' และ');
-  const nothingPending = !remindToday && !missing.length && !needMaterials && !needOpex;
+  const nothingPending = !remindToday && !missing.length && !needMaterials && !needBakery && !needOpex;
 
   return (
     <AppShell role={role} name={name} isAdmin={isAdmin} allowed={allowed}>
@@ -106,14 +108,14 @@ export default async function DashboardPage({ searchParams }) {
       <section className="fin" aria-label={`ผลประกอบการ ${thaiMonth(monthInput)}`}>
         <Kpi
           className="fin-main"
-          label={incomplete ? 'กำไรเบื้องต้น (บาท)' : profit >= 0 ? 'กำไรสุทธิ (บาท)' : 'ขาดทุนสุทธิ (บาท)'}
-          value={fmtMoney(profit)}
-          tone={incomplete ? 'warn' : profit < 0 ? 'bad' : 'good'}
-          sub={incomplete ? 'ข้อมูลยังไม่ครบ อย่าเพิ่งใช้ตัดสินใจ' : undefined}
+          label={`${view.label} (บาท)`}
+          value={view.state === 'none' ? '—' : fmtMoney(profit)}
+          tone={view.tone}
+          sub={view.note}
           delta={canCompareCost && bahtDelta(profit, prev.profit)}
         />
         <Kpi tone="income" label="รายรับ หลังหัก GP (บาท)" value={fmtMoney(income)} delta={prev && pctDelta(income, prev.income, 'up')} />
-        <Kpi tone="expense" label="รายจ่าย (บาท)" value={fmtMoney(totalExp)} delta={canCompareCost && pctDelta(totalExp, prev.totalExp, 'down')} />
+        <Kpi tone="expense" label="รายจ่าย (บาท)" value={fmtMoney(totalExp)} sub={view.state === 'none' ? 'ค่าใช้จ่ายประจำทั้งเดือน' : undefined} delta={canCompareCost && pctDelta(totalExp, prev.totalExp, 'down')} />
         <dl className="fin-sub">
           <SubFigure label="แก้ว" value={totalCups} delta={prev && pctDelta(totalCups, prev.totalCups, 'up')} />
           <SubFigure label="ขนม" value={pastryPieces} delta={prev && pctDelta(pastryPieces, prev.pastryPieces, 'up')} />
@@ -146,8 +148,13 @@ export default async function DashboardPage({ searchParams }) {
               </li>
             )}
             {needMaterials && (
-              <li>{overdue ? `ยังไม่ได้ลงค่าวัตถุดิบ ${overdue.days} วัน ลงไว้ถึงวันที่ ${thaiDate(overdue.last)}` : gapText(['materials'])}
+              <li>{overdue.materials ? `ยังไม่ได้ลงค่าวัตถุดิบ ${overdue.materials.days} วัน ลงไว้ถึงวันที่ ${thaiDate(overdue.materials.last)}` : gapText(['materials'])}
                 {canOpen('/expenses') && <div className="row-actions"><Link className="link-btn" href="/expenses">ลงรายจ่าย</Link></div>}
+              </li>
+            )}
+            {needBakery && (
+              <li>{overdue.bakery ? `ยังไม่ได้ลงต้นทุนขนม ${overdue.bakery.days} วัน ลงไว้ถึงวันที่ ${thaiDate(overdue.bakery.last)}` : gapText(['bakery'])}
+                {canOpen('/expenses') && <div className="row-actions"><Link className="link-btn" href={`/expenses?category=${encodeURIComponent(BAKERY_CATEGORY)}`}>ลงต้นทุนขนม</Link></div>}
               </li>
             )}
             {needOpex && (

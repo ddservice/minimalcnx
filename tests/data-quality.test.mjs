@@ -1,7 +1,7 @@
 // กฎเตือนข้อมูล: กำไรไม่ครบ / กรอกผิดช่อง / วันที่ลืมกรอก
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { profitGaps, monthGaps, recentMissingDays, needsTodayReminder, salesWarnings } from '../lib/data-quality.js';
+import { profitGaps, monthGaps, recentMissingDays, needsTodayReminder, salesWarnings, profitView, overdueCosts } from '../lib/data-quality.js';
 
 const keys = (g) => g.map((x) => x.key);
 const staff = { item_key: 'emp1', category: 'ค่าแรงพนักงาน' };
@@ -38,6 +38,38 @@ test('monthGaps: นับวันยอดขายที่ขาดจาก
   const sales = Array.from({ length: 30 }, (_, i) => ({ date: `2026-08-${String(i + 2).padStart(2, '0')}` }));
   const expenses = [staff, rent, { category: 'ต้นทุนวัตถุดิบ', date: '2026-08-31' }];
   assert.deepEqual(monthGaps('2026-08', '2026-12-26', sales, expenses), [{ key: 'sales', text: 'ยอดขายขาด 1 วัน' }]);
+});
+
+test('monthGaps: ขายขนมแต่ไม่มีต้นทุนขนม (เคสจริง ธ.ค. 2569)', () => {
+  const sales = Array.from({ length: 31 }, (_, i) => ({ date: `2026-12-${String(i + 1).padStart(2, '0')}`, pastry_revenue: i === 3 ? '150' : 0 }));
+  const expenses = [staff, rent, { category: 'ต้นทุนวัตถุดิบ', date: '2026-12-30' }];
+  const bakery = { category: 'ต้นทุนขนมหน้าร้าน', date: '2026-12-02' };
+  assert.deepEqual(keys(monthGaps('2026-12', '2027-01-01', sales, expenses)), ['bakery']);
+  assert.deepEqual(monthGaps('2026-12', '2027-01-01', sales, [...expenses, bakery]), []);
+  assert.deepEqual(monthGaps('2026-12', '2027-01-01', sales.map((s) => ({ ...s, pastry_revenue: 0 })), expenses), []);
+  assert.deepEqual(profitGaps({ ...base, monthInput: '2026-12', todayISO: '2026-12-10', bakeryMissing: true }), []);
+});
+
+test('profitView: ต้นเดือนไม่ขึ้นขาดทุน แต่เดือนที่จบแล้วขาดทุนต้องเป็นสีแดง', () => {
+  const v = (x) => profitView({ profit: -71269.93, hasSales: true, monthInput: '2027-01', todayISO: '2027-01-05', ...x });
+  assert.equal(v({ hasSales: false }).state, 'none');
+  assert.deepEqual([v().state, v().tone], ['early', 'warn']);
+  assert.deepEqual([v({ profit: 10 }).label, v({ profit: 10 }).tone], ['กำไรสุทธิ', 'good']);
+  assert.deepEqual([v({ monthInput: '2026-12' }).label, v({ monthInput: '2026-12' }).tone], ['ขาดทุนสุทธิ', 'bad']);
+  assert.equal(v({ monthInput: '2026-12', gaps: [{ key: 'bakery' }] }).state, 'partial');
+  assert.equal(v({ monthInput: '2026-12', hasSales: false }).state, 'final');
+});
+
+test('overdueCosts: ขนมเตือนเฉพาะเมื่อยังขายขนมหลังวันที่ลงต้นทุนล่าสุด', async () => {
+  const db = (sold) => ({ from: (table) => {
+    let category;
+    const q = { then: (ok) => ok({ data: table === 'sales_daily' ? sold : [{ date: category === 'ต้นทุนวัตถุดิบ' ? '2026-12-30' : '2026-11-29' }] }) };
+    for (const m of ['select', 'is', 'lte', 'gt', 'order', 'limit']) q[m] = () => q;
+    q.eq = (_, value) => { category = value; return q; };
+    return q;
+  } });
+  assert.deepEqual(await overdueCosts(db([{ date: '2026-12-31' }]), '2027-01-01'), { materials: null, bakery: { days: 33, last: '2026-11-29' } });
+  assert.equal((await overdueCosts(db([]), '2027-01-01')).bakery, null);
 });
 
 test('recentMissingDays: ข้ามเดือน ไม่นับวันนี้ ไม่นับก่อนวันแรกที่มีข้อมูล', () => {

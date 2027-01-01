@@ -14,7 +14,7 @@ import Kpi from '../../components/kpi';
 import DateField from '../../components/date-field';
 import { getMonthlyReportAction } from './actions';
 import { printMonthlyReport } from './print-report';
-import { monthGaps } from '../../lib/data-quality';
+import { monthGaps, profitView } from '../../lib/data-quality';
 import { bangkokToday } from '../../lib/sales-policy';
 import DataAlert from '../../components/data-alert';
 
@@ -108,6 +108,7 @@ export default function ReportsClient({ initialMonth, initialData, role, name, i
   const totalExp = matTotal + bakTotal + miscTotal + opexTotal;
   const profit = income - totalExp;
   const gaps = monthGaps(month, bangkokToday(), sales, expenses);
+  const view = profitView({ profit, gaps, hasSales: sales.length > 0, monthInput: month, todayISO: bangkokToday() });
 
   const totalCups = sales.reduce((a, s) => a + Number(s.total_cups || 0), 0);
   const pastryRev = sales.reduce((a, s) => a + Number(s.pastry_revenue || 0), 0);
@@ -194,7 +195,7 @@ export default function ReportsClient({ initialMonth, initialData, role, name, i
       bizInfo,
       taxTerms: currentData.taxTerms || initialData.taxTerms,
       printedBy: name || role || 'ผู้ดูแลระบบ',
-      gaps: gaps.map((g) => g.text),
+      gaps: gaps.length ? gaps.map((g) => g.text) : view.state === 'early' || view.state === 'none' ? [view.note] : [],
     });
   }
 
@@ -231,7 +232,7 @@ export default function ReportsClient({ initialMonth, initialData, role, name, i
       <div className="kpis">
         <Kpi tone="income" label="รายรับสุทธิ (หัก GP)" value={fmtMoney(income)} sub="บาท" />
         <Kpi tone="expense" label="รายจ่ายรวม" value={fmtMoney(totalExp)} sub="บาท" />
-        <Kpi label={gaps.length ? 'กำไรเบื้องต้น' : profit >= 0 ? 'กำไรสุทธิ' : 'ขาดทุนสุทธิ'} value={fmtMoney(profit)} sub={gaps.length ? 'ข้อมูลยังไม่ครบ' : 'บาท'} tone={gaps.length ? 'warn' : profit < 0 ? 'bad' : 'good'} />
+        <Kpi label={view.label} value={view.state === 'none' ? '—' : fmtMoney(profit)} sub={view.note || 'บาท'} tone={view.tone} />
       </div>
 
       <RevenueChart sales={sales} />

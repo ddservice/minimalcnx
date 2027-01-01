@@ -5,8 +5,9 @@ import { readBusinessConfig } from '../../lib/config-store';
 import { logAuditEvent } from '../../lib/audit';
 import { APP_NAME, APP_SLUG } from '../../lib/brand';
 import { requireCap } from '../../lib/access';
-import { monthGaps } from '../../lib/data-quality';
+import { monthGaps, profitView } from '../../lib/data-quality';
 import { bangkokToday } from '../../lib/sales-policy';
+import { thaiMonth } from '../../lib/format';
 
 export const runtime = 'nodejs';
 
@@ -70,7 +71,9 @@ export async function GET(request) {
   kv('รวมรายจ่าย', totalExp, 'FFC0392B');
   s1.addRow([]);
   const gaps = monthGaps(monthInput, bangkokToday(), sales, expenses);
-  kv(gaps.length ? 'กำไรเบื้องต้น (ข้อมูลยังไม่ครบ)' : profit >= 0 ? 'กำไรสุทธิ' : 'ขาดทุนสุทธิ', profit, gaps.length ? null : profit >= 0 ? 'FF1A5FA5' : 'FFC0392B');
+  const view = profitView({ profit, gaps, hasSales: sales.length > 0, monthInput, todayISO: bangkokToday() });
+  const labels = { none: 'กำไรเบื้องต้น (ยังไม่มียอดขายเดือนนี้)', partial: 'กำไรเบื้องต้น (ข้อมูลยังไม่ครบ)', early: 'กำไรเบื้องต้น (เดือนยังไม่จบ)' };
+  kv(labels[view.state] || view.label, profit, view.state !== 'final' ? null : profit >= 0 ? 'FF1A5FA5' : 'FFC0392B');
   gaps.forEach((g) => s1.addRow([`- ${g.text}`]));
   s1.addRow([]);
   kv('แก้วฟรี (แก้ว)', freeCups, null, '#,##0');

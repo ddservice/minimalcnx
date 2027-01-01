@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { lastPurchases, addPurchase } from '../lib/repeat-purchase.js';
-import { materialsOverdue } from '../lib/data-quality.js';
+import { costOverdue } from '../lib/data-quality.js';
 
 const MAT = 'ต้นทุนวัตถุดิบ';
 const row = (date, subcategory, item_name, unit_price, quantity, x = {}) => ({
@@ -47,8 +47,8 @@ test('ซื้อเหมือนครั้งก่อน: ทิ้งแ
 });
 
 test('เตือนรายจ่ายค้าง: เกิน 7 วันจึงเตือน ข้ามเดือนและปีได้', () => {
-  assert.equal(materialsOverdue('2026-12-25', '2027-01-01'), null);
-  assert.deepEqual(materialsOverdue('2026-12-24', '2027-01-01'), { days: 8, last: '2026-12-24' });
-  assert.equal(materialsOverdue('2026-11-24', '2027-01-01').days, 38);
-  assert.equal(materialsOverdue(null, '2027-01-01'), null);
+  assert.equal(costOverdue('2026-12-25', '2027-01-01'), null);
+  assert.deepEqual(costOverdue('2026-12-24', '2027-01-01'), { days: 8, last: '2026-12-24' });
+  assert.equal(costOverdue('2026-11-24', '2027-01-01').days, 38);
+  assert.equal(costOverdue(null, '2027-01-01'), null);
 });
