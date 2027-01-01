@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { requireSession } from '../../../lib/session';
 import AppShell from '../../../components/app-shell';
 import PageHeader from '../../../components/page-header';
+import Pager from '../../../components/pager';
 import AuditFilters from './audit-filters';
 import AuditRow from './audit-row';
 import AuditPurge from './audit-purge';
@@ -42,20 +43,31 @@ export default async function AuditPage({ searchParams }) {
   const q = String(sp?.q || '').trim();
   const parsed = Number(sp?.limit);
   const limit = PAGE_SIZES.includes(parsed) ? parsed : DEFAULT_LIMIT;
+  const wanted = Number(sp?.page);
+  const page = Number.isSafeInteger(wanted) && wanted > 0 && wanted <= 100000 ? wanted : 1;
+  const href = (n) => {
+    const p = new URLSearchParams();
+    for (const [k, v] of Object.entries({ table, action, ip, q })) if (v) p.set(k, v);
+    if (limit !== DEFAULT_LIMIT) p.set('limit', String(limit));
+    if (n > 1) p.set('page', String(n));
+    return `/admin/audit${p.size ? `?${p}` : ''}`;
+  };
 
   // .or() รับ filter เป็นสตริงดิบ — ตัดอักขระที่มีความหมายในไวยากรณ์ของ PostgREST ออกก่อน
   // ไม่งั้นค่าที่มี , . ( ) " หรือ % ปนมาจะทำให้เงื่อนไขเพี้ยนและกรองผิดโดยไม่มี error
   const qSafe = q.replace(/[,.()"\\%*]/g, '');
 
   let rows = null;
+  let total = 0;
   let error = null;
   let sqlHint = '';
   for (const tier of COL_TIERS) {
     let query = supabase
       .from('audit_log')
-      .select(tier.cols)
+      .select(tier.cols, { count: 'exact' })
       .order('performed_at', { ascending: false })
-      .limit(limit);
+      .order('id', { ascending: false }) // เวลาเท่ากันต้องเรียงคงที่ ไม่งั้นรายการซ้ำหรือหายข้ามหน้า
+      .range((page - 1) * limit, page * limit - 1);
     if (table) query = query.eq('table_name', table);
     if (action) query = query.eq('action', action);
     if (ip && tier.cols !== COLS_BASE) query = query.ilike('ip_address', `%${ip}%`);
@@ -63,7 +75,9 @@ export default async function AuditPage({ searchParams }) {
       query = query.or(`actor_username.ilike.%${qSafe}%,actor_role.ilike.%${qSafe}%`);
     }
     const res = await query;
+    if (page > 1 && (res.error?.code === 'PGRST103' || (!res.error && !res.data?.length))) redirect(href(1)); // เลขหน้าเกินจำนวนที่มี
     rows = res.data;
+    total = res.count || 0;
     error = res.error;
     if (!error || !/column|does not exist/i.test(error.message || '')) {
       sqlHint = tier.hint;
@@ -120,11 +134,7 @@ export default async function AuditPage({ searchParams }) {
         ))}
       </div>
 
-      {rows?.length === limit && (
-        <p className="muted" style={{ fontSize: 'var(--fs-xs)', marginTop: 10 }}>
-          แสดง {limit} รายการล่าสุด — เลือกจำนวนด้านบนหรือใช้ตัวกรองเพื่อดูเพิ่ม
-        </p>
-      )}
+      {!error && <Pager page={page} size={limit} total={total} href={href} />}
 
       <AuditPurge />
     </AppShell>

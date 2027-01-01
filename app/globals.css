@@ -471,6 +471,13 @@ input[type="number"]::-webkit-inner-spin-button { -webkit-appearance: none; marg
 .data-alert-actions .link-btn { padding: 4px 12px; }
 .price-alert { margin: var(--space-3) 0 0; }
 
+/* แถบเลขหน้า (components/pager.js) */
+.pager { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-3); margin: var(--space-4) 0; font-size: var(--fs-sm); font-variant-numeric: tabular-nums; }
+.pager > div { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.pager .link-btn { min-width: 40px; min-height: 40px; justify-content: center; padding: 6px 10px; }
+.pager .link-btn.on { background: var(--color-primary); border-color: var(--color-primary); color: var(--color-on-primary); }
+@media (max-width: 720px) { .pager > div { gap: 4px; } .pager .link-btn { min-width: 34px; padding: 6px; } }
+
 /* วิเคราะห์บิล (/analytics/bills) */
 .bills-file { margin-bottom: var(--space-4); }
 .bills-file .card-body { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-3); }
