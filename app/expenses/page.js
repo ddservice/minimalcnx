@@ -46,6 +46,8 @@ export default async function ExpensesPage({ searchParams }) {
   const { data: recent } = await supabase
     .from('expenses')
     .select('category, item_name, subcategory, unit, unit_price, quantity, total_amount, date, logged_at, payment_method, item_key, bakery_invoice_id')
+    // เรียงตามวันที่ซื้อ ไม่ใช่เวลาที่บันทึก — ไม่งั้นข้อมูลเก่าที่นำเข้าทีหลังจะกลายเป็น "ล่าสุด"
+    .order('date', { ascending: false })
     .order('logged_at', { ascending: false })
     .limit(800);
   const histMap = {};
